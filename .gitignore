@@ -1,6 +1,26 @@
+# Secrets. Keep .env.example, which has no values.
 .env
-results/
+.env.*
+!.env.example
+
+# Python and tool caches
 .venv/
 __pycache__/
+.pytest_cache/
+
+# Test and probe results, at any depth (results/, checks/results/)
+results/
+*.log
+results_*.jsonl
+summary_*.txt
+run_*.log
+tms-probe-*
+tms-total-*
+
+# Local backup made when running only a part of the cases
 cases.all.jsonl
 cases.jsonl
+
+# Operating system files
+.DS_Store
+Thumbs.db
