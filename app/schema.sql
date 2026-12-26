@@ -50,3 +50,44 @@ CREATE TABLE IF NOT EXISTS outbox (
     updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (next_try) WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id               text PRIMARY KEY,
+    tenant_id        text NOT NULL,
+    ndr_id           text NOT NULL,
+    awb              text NOT NULL,
+    state            text NOT NULL DEFAULT 'collecting',  -- collecting, confirming, writing, resolved, closed, opted_out, handoff
+    owner            text NOT NULL DEFAULT 'agent',       -- agent or human
+    lang             text NOT NULL DEFAULT 'en',          -- en, hinglish, hi, ta
+    reason_code      text,
+    slots            jsonb NOT NULL DEFAULT '{}',         -- what we collected so far, and the write waiting for a yes
+    outcome          text,
+    reminded_at      timestamptz,
+    last_agent_at    timestamptz,
+    last_customer_at timestamptz,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    resolved_at      timestamptz,
+    updated_at       timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY (tenant_id, ndr_id) REFERENCES ndrs (tenant_id, ndr_id)
+);
+CREATE INDEX IF NOT EXISTS conversations_open ON conversations (state)
+    WHERE state IN ('collecting', 'confirming', 'writing');
+CREATE INDEX IF NOT EXISTS conversations_ndr ON conversations (tenant_id, ndr_id);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id              bigserial PRIMARY KEY,
+    conversation_id text NOT NULL REFERENCES conversations (id),
+    direction       text NOT NULL,                        -- in (customer) or out (agent)
+    kind            text NOT NULL DEFAULT 'reply',        -- opening, reply, reminder
+    text            text NOT NULL,
+    at              timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messages_conversation ON messages (conversation_id, id);
+
+-- A customer who said STOP. Kept for each tenant, so one tenant never blocks another.
+CREATE TABLE IF NOT EXISTS opt_outs (
+    tenant_id  text NOT NULL,
+    phone_hash text NOT NULL,
+    at         timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (tenant_id, phone_hash)
+);
