@@ -239,3 +239,19 @@ def test_eval_hooks(monkeypatch, fake, c):
         assert client.post("/api/eval/conversations", json={"awb": "NOPE", "tms_api_key": "k-eval"}).status_code == 404
         monkeypatch.delenv("EVAL_HOOKS")
         assert client.post("/api/eval/conversations", json={"awb": "A00007", "tms_api_key": "k-eval"}).status_code == 404
+
+
+def test_opt_out_covers_one_shipment_unless_the_scope_is_phone(c, tms, fake, tenant, monkeypatch):
+    def ndr_with_shared_phone(i):
+        fake.ndrs[i] = fake.make(i)
+        fake.ndrs[i]["customer"]["phone"] = "9800000000"
+        tick.ingest(c, tenant, [fake.ndrs[i]])
+        return c.execute("SELECT * FROM ndrs WHERE ndr_id = %s", (fake.ndrs[i]["ndr_id"],)).fetchone()
+
+    first, _ = agent.open_conversation(c, tenant, ndr_with_shared_phone(0))
+    talk(c, tms, first["id"], "STOP")
+    assert agent.open_conversation(c, tenant, ndr_with_shared_phone(1))[0] is not None   # default: this shipment only
+    monkeypatch.setenv("OPT_OUT_SCOPE", "phone")
+    third, _ = agent.open_conversation(c, tenant, ndr_with_shared_phone(2))
+    talk(c, tms, third["id"], "STOP")
+    assert agent.open_conversation(c, tenant, ndr_with_shared_phone(3)) == (None, [])     # now every shipment of the phone

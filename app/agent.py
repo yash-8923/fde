@@ -24,14 +24,17 @@ def today():
     return datetime.now(IST).date()
 
 
-def phone_hash(tenant_id, phone):
+def phone_hash(tenant_id, phone, awb):
+    """Who is opted out. OPT_OUT_SCOPE=shipment (default) matches the TMS, which opts out one shipment.
+    OPT_OUT_SCOPE=phone blocks every shipment of that phone. Sandbox test NDRs all share one phone number."""
     digits = re.sub(r"\D", "", phone or "")[-10:]
-    return hashlib.sha256(f"{tenant_id}:{digits}".encode()).hexdigest()[:32]
+    scope = f":{awb}" if os.environ.get("OPT_OUT_SCOPE", "shipment") == "shipment" else ""
+    return hashlib.sha256(f"{tenant_id}:{digits}{scope}".encode()).hexdigest()[:32]
 
 
-def is_opted_out(c, tenant_id, phone):
+def is_opted_out(c, tenant_id, phone, awb):
     return c.execute("SELECT 1 FROM opt_outs WHERE tenant_id = %s AND phone_hash = %s",
-                     (tenant_id, phone_hash(tenant_id, phone))).fetchone() is not None
+                     (tenant_id, phone_hash(tenant_id, phone, awb))).fetchone() is not None
 
 
 def get_conv(c, conv_id):
@@ -103,7 +106,7 @@ def open_conversation(c, tenant_id, ndr):
     """Start the chat for one NDR. Returns (conversation, [opening texts]). No chat for a customer who said STOP."""
     data = ndr["data"]
     customer = data.get("customer") or {}
-    if is_opted_out(c, tenant_id, customer.get("phone")):
+    if is_opted_out(c, tenant_id, customer.get("phone"), ndr["awb"]):
         c.execute("UPDATE ndrs SET state = 'opted_out' WHERE tenant_id = %s AND ndr_id = %s", (tenant_id, ndr["ndr_id"]))
         return None, []
     conv_id = "c_" + secrets.token_hex(12)
@@ -368,7 +371,7 @@ def record_opt_out(c, conv):
     ndr = c.execute("SELECT data FROM ndrs WHERE tenant_id = %s AND ndr_id = %s", (conv["tenant_id"], conv["ndr_id"])).fetchone()
     phone = ((ndr or {}).get("data") or {}).get("customer", {}).get("phone")
     c.execute("INSERT INTO opt_outs (tenant_id, phone_hash) VALUES (%s, %s) ON CONFLICT DO NOTHING",
-              (conv["tenant_id"], phone_hash(conv["tenant_id"], phone)))
+              (conv["tenant_id"], phone_hash(conv["tenant_id"], phone, conv["awb"])))
     conv["state"], conv["outcome"] = "opted_out", "opted_out"
     add_event(c, conv["tenant_id"], conv["ndr_id"], "opted_out")
 
