@@ -17,7 +17,8 @@ def test_first_tick_stores_ndrs_once(c, tms, fake, tenant):
     r = tick.run(c, lambda tid, dl: tms)
     assert count(c) == 120 and r["new_ndrs"] >= 120
     assert tick.run(c, lambda tid, dl: tms)["new_ndrs"] == 0
-    assert count(c, "timeline_events") == 120            # one "ndr_received" for each, no repeats
+    received = c.execute("SELECT count(*) AS n FROM timeline_events WHERE kind = 'ndr_received'").fetchone()["n"]
+    assert received == 120                               # one for each NDR, no repeats
 
 
 def test_new_ndr_at_the_end_is_found(c, tms, fake, tenant):
@@ -72,3 +73,15 @@ def test_tick_endpoint(monkeypatch, fake, c):
         assert client.post("/internal/tick", headers={"X-Cron-Secret": "wrong"}).status_code == 401
         ok = client.post("/internal/tick", headers={"X-Cron-Secret": "s3cret"})
         assert ok.status_code == 200 and ok.json()["new_ndrs"] == 120
+
+
+def test_status_endpoint(monkeypatch, fake, c):
+    from app.main import app
+    monkeypatch.setenv("CRON_SECRET", "s3cret")
+    monkeypatch.setenv("TMS_API_KEY", "test-key")
+    monkeypatch.setenv("TMS_BASE_URL", fake.url)
+    with TestClient(app) as client:
+        assert client.get("/internal/status").status_code == 401
+        client.post("/internal/tick", headers={"X-Cron-Secret": "s3cret"})
+        r = client.get("/internal/status", headers={"X-Cron-Secret": "s3cret"}).json()
+        assert r["ndrs"] == 120 and r["outbox"] == {} and r["tenants"][0]["poll"] is True

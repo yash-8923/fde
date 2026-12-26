@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from psycopg.types.json import Jsonb
 
-from . import outbox
+from . import agent, outbox
 from .db import add_event
 from .tms import PER_PAGE, OutOfBudget, TMSError, TMSUnavailable
 
@@ -73,6 +73,9 @@ def run(c, make_tms, budget=20.0):
                     result["problems"].append(f"{t['id']}: {e}")
                     break
         result["writes_retried"] = outbox.retry_due(c, make_tms, deadline)
+        result["chats_opened"] = agent.contact_new(c)
+        result["writes_finished"] = agent.finalize_writing(c)
+        result["reminders"] = agent.remind(c)
         return result
     finally:
         c.execute("SELECT pg_advisory_unlock(%s)", (LOCK_ID,))

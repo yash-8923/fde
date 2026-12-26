@@ -28,7 +28,7 @@ def c(monkeypatch):
     monkeypatch.setenv("APP_SECRET", "test-secret")
     db.init_db()
     conn = db.connect()
-    conn.execute("TRUNCATE tenants, ndrs, timeline_events, outbox")
+    conn.execute("TRUNCATE tenants, ndrs, timeline_events, outbox, conversations, messages, opt_outs")
     yield conn
     conn.close()
 

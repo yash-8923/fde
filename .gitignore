@@ -24,3 +24,5 @@ cases.jsonl
 # Operating system files
 .DS_Store
 Thumbs.db
+
+HANDOFF.md

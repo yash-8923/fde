@@ -112,6 +112,16 @@ class TMS:
     def list_ndrs(self, page=1, status="open", reserve=0):
         return self.request("GET", f"/v1/ndr?status={status}&page={page}&per_page={PER_PAGE}", reserve=reserve)
 
+    def find_ndr(self, awb):
+        """The NDR of one shipment, or None."""
+        reply = self.request("GET", f"/v1/ndr?awb={awb}")
+        found = reply.get("data") if isinstance(reply, dict) else reply
+        if isinstance(found, dict):
+            found = [found]
+        if not found and isinstance(reply, dict) and reply.get("awb"):
+            found = [reply]
+        return next((i for i in found or [] if isinstance(i, dict) and i.get("awb") == awb), None)
+
     def shipment(self, awb):
         return self.request("GET", f"/v1/shipments/{awb}")
 
