@@ -212,6 +212,8 @@ def llm_read(text):
                "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": SCHEMA}}}
     if os.environ.get("LLM_TEMPERATURE", "0"):
         payload["temperature"] = float(os.environ.get("LLM_TEMPERATURE", "0"))
+    if os.environ.get("LLM_REASONING_EFFORT"):   # only for models that take it; unset = not sent
+        payload["reasoning_effort"] = os.environ["LLM_REASONING_EFFORT"]
     req = urllib.request.Request(
         os.environ["LLM_BASE_URL"].rstrip("/") + "/chat/completions", data=json.dumps(payload).encode(),
         headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}", "Content-Type": "application/json",
