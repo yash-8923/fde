@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delivery Ops Console &amp; Customer Chat</title>
+  <!-- Load Google Fonts for Hindi (Devanagari) and Tamil fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#1B2430',
+            page: '#F4F6F8',
+            panel: '#FFFFFF',
+            tealMain: '#0F766E',
+            tealDark: '#115E59',
+            amberWarn: '#B45309',
+            amberBg: '#FEF3C7',
+            greenOk: '#15803D',
+            greenBg: '#DCFCE7',
+            redAlert: '#B91C1C',
+            redBg: '#FEE2E2',
+            chatBg: '#EFE9E1',
+            custBubble: '#D9FDD3',
+            borderLine: '#DDE2E7',
+          },
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', '"Noto Sans Devanagari"', '"Noto Sans Tamil"', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Minimal, crisp Operate-mode scrollbars and base styles */
+    * { box-sizing: border-box; }
+    :root {
+      --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+      --border-crisp: #E2E8F0;
+      --shadow-rest: 0 1px 2px rgba(27, 36, 48, 0.05);
+      --shadow-hover: 0 4px 12px rgba(27, 36, 48, 0.08);
+    }
+    body {
+      background-color: #F4F6F8;
+      color: #1B2430;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Tabular numbers for KPIs, AWBs, and timestamps */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Subtle WhatsApp-like wallpaper texture using pure CSS dots */
+    .chat-surface {
+      background-color: #EFE9E1;
+      background-image: radial-gradient(rgba(27, 36, 48, 0.05) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Clean custom scrollbars for dense workspace */
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .thin-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Consistent rounded surfaces, borders, and restrained elevation */
+    .ui-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--border-crisp);
+      border-radius: 10px;
+      box-shadow: var(--shadow-rest);
+    }
+    .ui-kpi-tile {
+      background: #FFFFFF;
+      border: 1px solid var(--border-crisp);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow-rest);
+      transition: box-shadow 160ms var(--ease-snappy), border-color 160ms var(--ease-snappy);
+    }
+    .ui-kpi-tile:hover {
+      border-color: #CBD5E1;
+      box-shadow: var(--shadow-hover);
+    }
+
+    /* Snappy interactive controls (buttons, inputs, selects) */
+    button, select, input[type="text"], input[type="password"] {
+      transition: background-color 140ms var(--ease-snappy),
+                  border-color 140ms var(--ease-snappy),
+                  color 140ms var(--ease-snappy),
+                  box-shadow 140ms var(--ease-snappy),
+                  transform 100ms var(--ease-snappy),
+                  opacity 140ms var(--ease-snappy);
+    }
+    button:not(:disabled):active {
+      transform: scale(0.98);
+    }
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #0F766E;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    button:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+    }
+
+    /* Active left border highlight for list selection */
+    .list-item {
+      border-radius: 10px;
+      border: 1px solid transparent;
+      border-left: 3px solid transparent;
+      transition: background-color 140ms var(--ease-snappy),
+                  border-color 140ms var(--ease-snappy),
+                  box-shadow 140ms var(--ease-snappy);
+    }
+    .list-item-active {
+      background-color: #F0FDFA;
+      border-color: #CCFBF1;
+      border-left: 3px solid #0F766E;
+      box-shadow: 0 1px 3px rgba(15, 118, 110, 0.08);
+    }
+    .list-item-idle:hover {
+      background-color: #F8FAFC;
+      border-color: var(--border-crisp);
+    }
+
+    /* Chat bubbles */
+    .chat-bubble {
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(27, 36, 48, 0.06);
+      animation: fadeSlideIn 180ms var(--ease-snappy) both;
+    }
+
+    /* Gentle pulse dot for Live & Needs attention */
+    @keyframes gentlePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: gentlePulse 2s ease-in-out infinite;
+    }
+
+    /* Subtle fade + slide-in for panels, tabs, and messages */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 160ms var(--ease-snappy) both;
+    }
+
+    /* Modal scale + fade */
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-card {
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(27, 36, 48, 0.16);
+      animation: modalIn 160ms var(--ease-snappy) both;
+    }
+
+    /* Toast slide-up */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-active {
+      animation: toastIn 160ms var(--ease-snappy) both;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-[13px] leading-snug antialiased">
+
+  <!-- TOP-LEVEL VIEW SWITCHER BAR (Minimal, unobtrusive) -->
+  <header class="bg-panel border-b border-borderLine px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 font-semibold text-ink tracking-tight text-sm">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-tealMain text-white text-xs font-bold">D</span>
+        <span>Delivery Ops</span>
+      </div>
+      <!-- View Switcher Tabs -->
+      <nav class="flex items-center bg-page p-0.5 rounded border border-borderLine" aria-label="Primary views">
+        <button id="switchConsoleBtn" onclick="switchView('console')"
+          class="px-2.5 py-1 rounded text-xs font-medium bg-panel text-ink border border-borderLine shadow-xs">
+          Ops Console <span class="text-slate-400 font-mono ml-0.5 hidden sm:inline">/console</span>
+        </button>
+        <button id="switchChatBtn" onclick="switchView('chat')"
+          class="px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:text-ink border border-transparent">
+          Customer Chat <span class="text-slate-400 font-mono ml-0.5 hidden sm:inline" id="headerChatRoute">/chat/AWB</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Right Controls: Show test tenants + Login indicator -->
+    <div class="flex items-center gap-3">
+      <label class="inline-flex items-center gap-1.5 text-xs text-ink cursor-pointer select-none">
+        <input type="checkbox" id="globalTestTenantToggle" onchange="toggleTestTenants(this.checked)"
+          class="rounded border-slate-300 text-tealMain focus:ring-0 accent-[#0F766E] w-3.5 h-3.5" />
+        <span class="hidden sm:inline">Show test tenants</span>
+        <span class="sm:hidden">Tests</span>
+      </label>
+
+      <!-- Compact password-mode toggle / Login button -->
+      <div class="flex items-center gap-1.5 pl-2 border-l border-borderLine">
+        <label class="hidden md:inline-flex items-center gap-1 text-[11px] text-slate-500 cursor-pointer select-none" title="Toggle password protection mode">
+          <input type="checkbox" id="passwordModeToggle" onchange="togglePasswordMode(this.checked)"
+            class="rounded border-slate-300 accent-[#0F766E] w-3 h-3" />
+          <span>Auth req</span>
+        </label>
+        <button id="loginBtn" onclick="openLoginModal()"
+          class="hidden px-2.5 py-1 rounded border border-borderLine bg-panel hover:bg-page text-xs font-medium text-ink">
+          Login
+        </button>
+        <span id="authStatusBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded bg-greenBg text-greenOk border border-greenOk/20">
+          Signed in
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Inline Feedback Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-4 right-4 z-50 bg-ink text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-lg border border-slate-700 toast-active"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: OPS CONSOLE (/console)                            -->
+  <!-- ========================================================= -->
+  <main id="consoleView" class="flex-1 flex flex-col min-h-0 overflow-hidden animate-in">
+
+    <!-- Top Metrics Strip (Compact, flat, crisp borders, NO charts) -->
+    <section class="bg-page border-b border-borderLine px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="ui-kpi-tile flex items-baseline gap-2">
+          <span class="text-[11px] uppercase tracking-wider text-slate-500 font-medium">Contacted</span>
+          <span id="metricContacted" class="text-base font-semibold text-ink tabular-nums">142</span>
+        </div>
+        <div class="ui-kpi-tile flex items-baseline gap-2">
+          <span class="text-[11px] uppercase tracking-wider text-slate-500 font-medium">Resolved</span>
+          <span id="metricResolved" class="text-base font-semibold text-ink tabular-nums">118</span>
+        </div>
+        <div class="ui-kpi-tile flex items-baseline gap-2">
+          <span class="text-[11px] uppercase tracking-wider text-slate-500 font-medium">Rescued %</span>
+          <span id="metricRescued" class="text-base font-semibold text-greenOk tabular-nums">83.1%</span>
+        </div>
+        <div class="ui-kpi-tile flex items-baseline gap-2">
+          <span class="text-[11px] uppercase tracking-wider text-slate-500 font-medium">Time to resolve</span>
+          <span id="metricTime" class="text-base font-semibold text-ink tabular-nums">14m</span>
+        </div>
+      </div>
+
+      <!-- Timeframe toggle [24h | 7d] -->
+      <div class="flex items-center bg-panel p-0.5 rounded-lg border border-borderLine shadow-xs">
+        <button id="tf24h" onclick="setTimeframe('24h')"
+          class="px-3 py-1 text-xs font-semibold rounded-md bg-tealMain text-white shadow-xs">24h</button>
+        <button id="tf7d" onclick="setTimeframe('7d')"
+          class="px-3 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-ink">7d</button>
+      </div>
+    </section>
+
+    <!-- Dense Single-Row Filter Bar -->
+    <section class="bg-page border-b border-borderLine px-3 py-1.5 flex flex-wrap items-center gap-2 shrink-0">
+      <div class="relative flex-1 min-w-[160px] max-w-[240px]">
+        <input id="filterSearch" type="text" oninput="applyFilters()"
+          placeholder="Search name, AWB, brand..."
+          class="w-full px-2.5 py-1 text-xs bg-panel border border-borderLine rounded text-ink placeholder:text-slate-400 focus:outline-none focus:border-tealMain" />
+      </div>
+
+      <select id="filterState" onchange="applyFilters()" class="px-2 py-1 text-xs bg-panel border border-borderLine rounded text-ink focus:outline-none focus:border-tealMain">
+        <option value="All">State: All</option>
+        <option value="Active">Active</option>
+        <option value="Needs attention">Needs attention</option>
+        <option value="Rescued">Rescued</option>
+        <option value="Closed">Closed</option>
+        <option value="Opted out">Opted out</option>
+      </select>
+
+      <select id="filterReason" onchange="applyFilters()" class="px-2 py-1 text-xs bg-panel border border-borderLine rounded text-ink focus:outline-none focus:border-tealMain">
+        <option value="All">Reason: All</option>
+        <option value="Address unclear">Address unclear</option>
+        <option value="Customer unavailable">Customer unavailable</option>
+        <option value="Payment issue">Payment issue</option>
+        <option value="Damaged parcel">Damaged parcel</option>
+        <option value="Reschedule">Reschedule</option>
+      </select>
+
+      <select id="filterLanguage" onchange="applyFilters()" class="px-2 py-1 text-xs bg-panel border border-borderLine rounded text-ink focus:outline-none focus:border-tealMain">
+        <option value="All">Lang: All</option>
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Tamil">Tamil</option>
+      </select>
+
+      <select id="filterOwner" onchange="applyFilters()" class="px-2 py-1 text-xs bg-panel border border-borderLine rounded text-ink focus:outline-none focus:border-tealMain">
+        <option value="All">Owner: All</option>
+        <option value="Agent">Agent</option>
+        <option value="Human">Human</option>
+      </select>
+
+      <select id="filterOutcome" onchange="applyFilters()" class="px-2 py-1 text-xs bg-panel border border-borderLine rounded text-ink focus:outline-none focus:border-tealMain">
+        <option value="All">Outcome: All</option>
+        <option value="Pending">Pending</option>
+        <option value="Rescued">Rescued</option>
+        <option value="Returned">Returned</option>
+        <option value="Opted out">Opted out</option>
+      </select>
+
+      <!-- Quick toggle pill: Needs attention (Amber) -->
+      <button id="needsAttnToggle" onclick="toggleNeedsAttention()"
+        class="px-2.5 py-1 text-xs font-medium rounded border border-borderLine bg-panel text-ink hover:bg-amberBg/50 inline-flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-amberWarn"></span>
+        <span>Needs attention</span>
+      </button>
+
+      <button onclick="resetFilters()" class="ml-auto text-xs text-slate-500 hover:text-ink underline underline-offset-2 px-1">
+        Reset
+      </button>
+    </section>
+
+    <!-- Main Split Workspace -->
+    <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+
+      <!-- LEFT PANEL: Live List -->
+      <aside class="w-full md:w-[330px] lg:w-[360px] bg-panel border-b md:border-b-0 md:border-r border-borderLine flex flex-col shrink-0 max-h-[38vh] md:max-h-none">
+        <div class="px-3 py-2 border-b border-borderLine bg-slate-50/80 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-greenOk pulse-dot"></span>
+            <span>LIVE CONVERSATIONS</span>
+          </span>
+          <span id="listCountLabel" class="tabular-nums text-slate-500 font-medium">0 shown</span>
+        </div>
+
+        <div id="conversationList" class="flex-1 overflow-y-auto thin-scroll p-2 space-y-1.5">
+          <!-- Populated via JS -->
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="px-3 py-1.5 border-t border-borderLine bg-panel flex items-center justify-between shrink-0">
+          <button id="prevPageBtn" onclick="changePage(-1)"
+            class="px-2.5 py-1 text-xs font-medium rounded border border-borderLine bg-panel hover:bg-page disabled:opacity-40 disabled:cursor-not-allowed">
+            Prev
+          </button>
+          <span id="pageInfo" class="text-[11px] text-slate-500 tabular-nums">Page 1 of 1</span>
+          <button id="nextPageBtn" onclick="changePage(1)"
+            class="px-2.5 py-1 text-xs font-medium rounded border border-borderLine bg-panel hover:bg-page disabled:opacity-40 disabled:cursor-not-allowed">
+            Next
+          </button>
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL: Active Conversation Detail -->
+      <section class="flex-1 flex flex-col min-w-0 min-h-0 bg-panel">
+
+        <!-- Conversation Header -->
+        <div id="detailHeader" class="px-4 py-2.5 border-b border-borderLine flex flex-wrap items-center justify-between gap-2 shrink-0 bg-panel">
+          <!-- Populated via JS -->
+        </div>
+
+        <!-- Tabs: Chat | Timeline | TMS writes -->
+        <div class="px-4 border-b border-borderLine bg-slate-50/70 flex items-center gap-4 shrink-0">
+          <button id="tabChat" onclick="setDetailTab('chat')"
+            class="py-2 text-xs font-semibold border-b-2 border-tealMain text-ink">
+            Chat
+          </button>
+          <button id="tabTimeline" onclick="setDetailTab('timeline')"
+            class="py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-ink">
+            Timeline
+          </button>
+          <button id="tabTms" onclick="setDetailTab('tms')"
+            class="py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-ink">
+            TMS writes
+          </button>
+        </div>
+
+        <!-- Tab Body Container -->
+        <div id="detailBody" class="flex-1 min-h-0 overflow-y-auto thin-scroll">
+          <!-- Chat / Timeline / TMS writes rendered here -->
+        </div>
+
+        <!-- Ops Reply Composer (Bottom of Right Panel) -->
+        <div id="opsComposerBar" class="border-t border-borderLine bg-panel px-3 py-2 shrink-0">
+          <!-- Disabled notice shown when Owner is Agent -->
+          <div id="composerLockedNotice" class="hidden text-xs text-slate-500 bg-page border border-borderLine rounded px-3 py-2 flex items-center justify-between">
+            <span>Take over chat to reply directly as human ops.</span>
+            <button onclick="toggleTakeOver()" class="text-tealMain font-semibold hover:underline">Take over</button>
+          </div>
+          <!-- Active composer shown when Owner is Human -->
+          <form id="composerForm" onsubmit="sendOpsMessage(event)" class="hidden flex items-center gap-2">
+            <input id="opsReplyInput" type="text"
+              placeholder="Type reply to customer..."
+              class="flex-1 px-3 py-1.5 text-xs bg-panel border border-borderLine rounded text-ink placeholder:text-slate-400 focus:outline-none focus:border-tealMain" />
+            <button type="submit"
+              class="px-4 py-1.5 rounded bg-tealMain hover:bg-tealDark text-white text-xs font-semibold shrink-0">
+              Send
+            </button>
+          </form>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: CUSTOMER CHAT (/chat/{id})                        -->
+  <!-- ========================================================= -->
+  <main id="chatView" class="hidden flex-1 min-h-0 bg-page flex items-center justify-center sm:p-4 overflow-hidden animate-in">
+    <!-- Mobile-first phone frame on desktop, full screen on mobile -->
+    <div class="w-full h-full sm:max-w-[410px] sm:h-[680px] sm:max-h-full bg-panel sm:rounded-xl sm:border sm:border-borderLine sm:shadow-md flex flex-col overflow-hidden">
+
+      <!-- WhatsApp-like Header -->
+      <div class="bg-tealMain text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="switchView('console')" title="Back to Ops Console"
+            class="p-1 -ml-1 rounded hover:bg-white/10 text-white text-xs font-medium shrink-0">
+            ← Console
+          </button>
+          <div class="min-w-0">
+            <div id="custHeaderBrand" class="text-sm font-semibold truncate">Brand Name</div>
+            <div id="custHeaderSub" class="text-[11px] text-teal-100 truncate">AWB • Delivery Support</div>
+          </div>
+        </div>
+        <div id="custHeaderStatus" class="shrink-0">
+          <!-- Status word + color badge -->
+        </div>
+      </div>
+
+      <!-- Demo Toolbar (Simulate error toggle for retry testing) -->
+      <div class="bg-slate-50 border-b border-borderLine px-3 py-1 flex items-center justify-between text-[11px] text-slate-600 shrink-0">
+        <span id="custLangLabel">Language: English</span>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="simulateErrorToggle" class="accent-[#B91C1C] w-3 h-3" />
+          <span>Simulate send error</span>
+        </label>
+      </div>
+
+      <!-- Message Thread Area -->
+      <div id="custMessagesArea" class="flex-1 overflow-y-auto thin-scroll chat-surface p-3 flex flex-col gap-2">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Opt-out confirmation banner (hidden unless opted out) -->
+      <div id="custOptOutBanner" class="hidden bg-redBg border-t border-redAlert/30 px-3 py-2 text-xs text-redAlert font-medium">
+        You have opted out of automated delivery messages (STOP). We will not send further updates for this order.
+      </div>
+
+      <!-- Quick Reply Buttons Row (localized, STOP stays STOP) -->
+      <div id="quickRepliesRow" class="bg-panel border-t border-borderLine px-3 py-2 flex items-center gap-2 shrink-0">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Customer Text Box + Send -->
+      <form id="custChatForm" onsubmit="sendCustomerMessage(event)" class="bg-panel border-t border-borderLine px-2.5 py-2 flex items-center gap-2 shrink-0">
+        <input id="custReplyInput" type="text"
+          placeholder="Type a message..."
+          class="flex-1 px-3 py-2 text-xs bg-page border border-borderLine rounded text-ink placeholder:text-slate-400 focus:outline-none focus:border-tealMain" />
+        <button id="custSendBtn" type="submit"
+          class="px-4 py-2 rounded bg-tealMain hover:bg-tealDark text-white text-xs font-semibold shrink-0 disabled:opacity-50">
+          Send
+        </button>
+      </form>
+
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- INLINE MODAL: CLOSE CHAT CONFIRMATION                     -->
+  <!-- ========================================================= -->
+  <div id="closeConfirmModal" class="hidden fixed inset-0 bg-ink/45 z-50 flex items-center justify-center p-4">
+    <div class="bg-panel border border-borderLine modal-card max-w-sm w-full p-5">
+      <h3 class="text-sm font-semibold text-ink">Close this chat?</h3>
+      <p class="text-xs text-slate-600 mt-1.5">
+        This will mark the conversation as <strong class="text-redAlert">Closed</strong> and stop automated follow-ups for <span id="closeModalAwb" class="font-mono font-medium text-ink"></span>.
+      </p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button onclick="closeConfirmDialog()" class="px-3 py-1.5 rounded border border-borderLine text-xs font-medium text-ink hover:bg-page">
+          Cancel
+        </button>
+        <button onclick="confirmCloseChat()" class="px-3 py-1.5 rounded bg-redAlert text-white text-xs font-semibold hover:bg-red-800">
+          Close chat
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- INLINE MODAL: COMPACT LOGIN                               -->
+  <!-- ========================================================= -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-ink/45 z-50 flex items-center justify-center p-4">
+    <div class="bg-panel border border-borderLine modal-card max-w-xs w-full p-5">
+      <h3 class="text-sm font-semibold text-ink">Ops Console Login</h3>
+      <p class="text-[11px] text-slate-500 mt-1">Password protection is enabled for this workspace.</p>
+      <form onsubmit="handleLogin(event)" class="mt-3 space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-medium text-ink mb-1">Password</label>
+          <input id="loginPasswordInput" type="password" placeholder="Enter password"
+            class="w-full px-2.5 py-1.5 text-xs border border-borderLine rounded focus:outline-none focus:border-tealMain" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeLoginModal()" class="px-3 py-1.5 rounded border border-borderLine text-xs font-medium text-ink hover:bg-page">
+            Cancel
+          </button>
+          <button type="submit" class="px-3 py-1.5 rounded bg-tealMain text-white text-xs font-semibold hover:bg-tealDark">
+            Sign in
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+     * STATE & MOCK DATA
+     * ============================================================ */
+    const METRICS = {
+      '24h': { contacted: 142, resolved: 118, rescued: '83.1%', time: '14m' },
+      '7d':  { contacted: 1084, resolved: 912, rescued: '84.1%', time: '12m' },
+    };
+
+    const QUICK_REPLIES = {
+      English: ['Yes', 'No', 'STOP'],
+      Hindi:   ['हाँ', 'नहीं', 'STOP'],
+      Tamil:   ['ஆம்', 'இல்லை', 'STOP'],
+    };
+
+    let conversations = [];   // filled from the API by /static/live.js
+
+    let appState = {
+      view: 'console', // 'console' | 'chat'
+      timeframe: '24h',
+      selectedId: 'c1',
+      detailTab: 'chat', // 'chat' | 'timeline' | 'tms'
+      showTestTenants: false,
+      needsAttnOnly: false,
+      page: 1,
+      pageSize: 5,
+      passwordMode: false,
+      isSignedIn: false,
+    };
+
+    /* ============================================================
+     * HELPER: STATUS BADGE (ALWAYS WORD + COLOUR)
+     * ============================================================ */
+    function getStateBadgeHtml(state) {
+      let cls = 'bg-slate-100 text-ink border-borderLine';
+      let dot = 'bg-slate-500';
+      if (state === 'Needs attention') {
+        cls = 'bg-amberBg text-amberWarn border-amberWarn/30';
+        dot = 'bg-amberWarn pulse-dot';
+      } else if (state === 'Rescued') {
+        cls = 'bg-greenBg text-greenOk border-greenOk/30';
+        dot = 'bg-greenOk';
+      } else if (state === 'Closed' || state === 'Opted out') {
+        cls = 'bg-redBg text-redAlert border-redAlert/30';
+        dot = 'bg-redAlert';
+      } else if (state === 'Active') {
+        cls = 'bg-teal-50 text-tealMain border-tealMain/30';
+        dot = 'bg-tealMain';
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${cls}">
+        <span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${state}
+      </span>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* ============================================================
+     * TOP-LEVEL NAVIGATION & AUTH
+     * ============================================================ */
+    function switchView(view) {
+      appState.view = view;
+      const cView = document.getElementById('consoleView');
+      const chView = document.getElementById('chatView');
+      const cBtn = document.getElementById('switchConsoleBtn');
+      const chBtn = document.getElementById('switchChatBtn');
+
+      if (view === 'console') {
+        cView.classList.remove('hidden');
+        chView.classList.add('hidden');
+        cBtn.className = 'px-2.5 py-1 rounded text-xs font-medium bg-panel text-ink border border-borderLine shadow-xs';
+        chBtn.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:text-ink border border-transparent';
+        renderAll();
+      } else {
+        cView.classList.add('hidden');
+        chView.classList.remove('hidden');
+        chBtn.className = 'px-2.5 py-1 rounded text-xs font-medium bg-panel text-ink border border-borderLine shadow-xs';
+        cBtn.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:text-ink border border-transparent';
+        renderCustomerChat();
+      }
+    }
+
+    function toggleTestTenants(checked) {
+      appState.showTestTenants = checked;
+      appState.page = 1;
+      applyFilters();
+    }
+
+    function togglePasswordMode(enabled) {
+      appState.passwordMode = enabled;
+      const loginBtn = document.getElementById('loginBtn');
+      const badge = document.getElementById('authStatusBadge');
+      if (enabled && !appState.isSignedIn) {
+        loginBtn.classList.remove('hidden');
+        badge.classList.add('hidden');
+      } else if (enabled && appState.isSignedIn) {
+        loginBtn.classList.add('hidden');
+        badge.classList.remove('hidden');
+      } else {
+        loginBtn.classList.add('hidden');
+        badge.classList.add('hidden');
+      }
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.add('hidden');
+    }
+    function handleLogin(e) {
+      e.preventDefault();
+      appState.isSignedIn = true;
+      closeLoginModal();
+      togglePasswordMode(true);
+      showToast('Signed in to Ops Console');
+    }
+
+    /* ============================================================
+     * METRICS & FILTERS
+     * ============================================================ */
+    function setTimeframe(tf) {
+      appState.timeframe = tf;
+      const m = METRICS[tf];
+      document.getElementById('metricContacted').textContent = m.contacted;
+      document.getElementById('metricResolved').textContent = m.resolved;
+      document.getElementById('metricRescued').textContent = m.rescued;
+      document.getElementById('metricTime').textContent = m.time;
+
+      const b24 = document.getElementById('tf24h');
+      const b7 = document.getElementById('tf7d');
+      if (tf === '24h') {
+        b24.className = 'px-3 py-1 text-xs font-semibold rounded-md bg-tealMain text-white shadow-xs';
+        b7.className = 'px-3 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-ink';
+      } else {
+        b7.className = 'px-3 py-1 text-xs font-semibold rounded-md bg-tealMain text-white shadow-xs';
+        b24.className = 'px-3 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-ink';
+      }
+    }
+
+    function toggleNeedsAttention() {
+      appState.needsAttnOnly = !appState.needsAttnOnly;
+      const btn = document.getElementById('needsAttnToggle');
+      if (appState.needsAttnOnly) {
+        btn.className = 'px-2.5 py-1 text-xs font-semibold rounded border border-amberWarn bg-amberBg text-amberWarn inline-flex items-center gap-1.5';
+      } else {
+        btn.className = 'px-2.5 py-1 text-xs font-medium rounded border border-borderLine bg-panel text-ink hover:bg-amberBg/50 inline-flex items-center gap-1.5';
+      }
+      appState.page = 1;
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById('filterSearch').value = '';
+      document.getElementById('filterState').value = 'All';
+      document.getElementById('filterReason').value = 'All';
+      document.getElementById('filterLanguage').value = 'All';
+      document.getElementById('filterOwner').value = 'All';
+      document.getElementById('filterOutcome').value = 'All';
+      appState.needsAttnOnly = false;
+      document.getElementById('needsAttnToggle').className = 'px-2.5 py-1 text-xs font-medium rounded border border-borderLine bg-panel text-ink hover:bg-amberBg/50 inline-flex items-center gap-1.5';
+      appState.page = 1;
+      applyFilters();
+    }
+
+    function getFilteredConversations() {
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const fState = document.getElementById('filterState').value;
+      const fReason = document.getElementById('filterReason').value;
+      const fLang = document.getElementById('filterLanguage').value;
+      const fOwner = document.getElementById('filterOwner').value;
+      const fOutcome = document.getElementById('filterOutcome').value;
+
+      return conversations.filter(c => {
+        if (!appState.showTestTenants && c.isTestTenant) return false;
+        if (appState.needsAttnOnly && c.state !== 'Needs attention') return false;
+        if (fState !== 'All' && c.state !== fState) return false;
+        if (fReason !== 'All' && c.reason !== fReason) return false;
+        if (fLang !== 'All' && c.language !== fLang) return false;
+        if (fOwner !== 'All' && c.owner !== fOwner) return false;
+        if (fOutcome !== 'All' && c.outcome !== fOutcome) return false;
+        if (q) {
+          const hay = `${c.name} ${c.brand} ${c.awb} ${c.reason}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyFilters() {
+      renderList();
+    }
+
+    function changePage(delta) {
+      appState.page += delta;
+      renderList();
+    }
+
+    function selectConversation(id) {
+      appState.selectedId = id;
+      const c = getSelected();
+      document.getElementById('headerChatRoute').textContent = `/chat/${c.awb}`;
+      renderList();
+      renderDetail();
+      if (appState.view === 'chat') renderCustomerChat();
+    }
+
+    function getSelected() {
+      return conversations.find(c => c.id === appState.selectedId) || conversations[0];
+    }
+
+    /* ============================================================
+     * RENDER OPS CONSOLE: LIST & DETAIL
+     * ============================================================ */
+    function renderList() {
+      const filtered = getFilteredConversations();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / appState.pageSize));
+      if (appState.page > totalPages) appState.page = totalPages;
+      if (appState.page < 1) appState.page = 1;
+
+      const start = (appState.page - 1) * appState.pageSize;
+      const slice = filtered.slice(start, start + appState.pageSize);
+
+      document.getElementById('listCountLabel').textContent = `${filtered.length} shown`;
+      document.getElementById('pageInfo').textContent = `Page ${appState.page} of ${totalPages}`;
+      document.getElementById('prevPageBtn').disabled = appState.page <= 1;
+      document.getElementById('nextPageBtn').disabled = appState.page >= totalPages;
+
+      const container = document.getElementById('conversationList');
+      if (slice.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No conversations match the current filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = slice.map(c => {
+        const isActive = c.id === appState.selectedId;
+        return `
+          <button onclick="selectConversation('${c.id}')"
+            class="w-full text-left px-3 py-2.5 block list-item ${isActive ? 'list-item-active' : 'list-item-idle'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-ink truncate">${c.name}</span>
+              ${getStateBadgeHtml(c.state)}
+            </div>
+            <div class="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
+              <span class="truncate">${c.brand} • <span class="font-mono tabular-nums">${c.awb}</span></span>
+              <span class="shrink-0">${c.language}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-[11px]">
+              <span class="text-slate-600 truncate">${c.reason}</span>
+              <span class="text-slate-400 shrink-0">${c.owner}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setDetailTab(tab) {
+      appState.detailTab = tab;
+      ['chat', 'timeline', 'tms'].forEach(t => {
+        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          btn.className = 'py-2 text-xs font-semibold border-b-2 border-tealMain text-ink';
+        } else {
+          btn.className = 'py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-ink';
+        }
+      });
+      renderDetailBody();
+    }
+
+    function renderDetail() {
+      const c = getSelected();
+      const header = document.getElementById('detailHeader');
+      const isHuman = c.owner === 'Human';
+
+      header.innerHTML = `
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm font-semibold text-ink truncate">${c.name}</h2>
+            ${getStateBadgeHtml(c.state)}
+            <span class="px-1.5 py-0.5 rounded bg-page border border-borderLine text-[11px] text-slate-600 font-medium">${c.language}</span>
+            ${c.isTestTenant ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-mono">TEST</span>' : ''}
+          </div>
+          <div class="text-[11px] text-slate-500 mt-0.5">
+            ${c.brand} • <span class="font-mono text-ink">${c.awb}</span> • Reason: ${c.reason} • Owner: <strong class="text-ink">${c.owner}</strong>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="toggleTakeOver()"
+            class="px-2.5 py-1.5 rounded text-xs font-semibold ${isHuman ? 'bg-panel border border-borderLine text-ink hover:bg-page' : 'bg-tealMain text-white hover:bg-tealDark'}">
+            ${isHuman ? 'Give back to agent' : 'Take over'}
+          </button>
+          <button onclick="openCloseConfirm()"
+            class="px-2.5 py-1.5 rounded border border-redAlert text-redAlert bg-panel hover:bg-redBg text-xs font-medium">
+            Close chat
+          </button>
+          <button onclick="switchView('chat')"
+            class="px-2.5 py-1.5 rounded border border-borderLine bg-panel hover:bg-page text-xs font-medium text-ink">
+            Open customer chat
+          </button>
+          <button onclick="copyChatLink()"
+            class="px-2.5 py-1.5 rounded border border-borderLine bg-panel hover:bg-page text-xs font-medium text-ink">
+            Copy link
+          </button>
+        </div>
+      `;
+
+      // Reply composer lock state
+      const lockedNotice = document.getElementById('composerLockedNotice');
+      const form = document.getElementById('composerForm');
+      if (isHuman && c.state !== 'Closed' && c.state !== 'Opted out') {
+        lockedNotice.classList.add('hidden');
+        form.classList.remove('hidden');
+      } else {
+        form.classList.add('hidden');
+        lockedNotice.classList.remove('hidden');
+        if (c.state === 'Closed' || c.state === 'Opted out') {
+          lockedNotice.innerHTML = `<span class="text-redAlert font-medium">Chat is ${c.state}. Replies are disabled.</span>`;
+        } else {
+          lockedNotice.innerHTML = `<span>Take over chat to reply directly as human ops.</span><button onclick="toggleTakeOver()" class="text-tealMain font-semibold hover:underline">Take over</button>`;
+        }
+      }
+
+      renderDetailBody();
+    }
+
+    function renderDetailBody() {
+      const c = getSelected();
+      const body = document.getElementById('detailBody');
+
+      if (appState.detailTab === 'chat') {
+        body.className = 'flex-1 min-h-0 overflow-y-auto thin-scroll chat-surface p-4 flex flex-col gap-2.5';
+        body.innerHTML = c.messages.map(m => {
+          const isCust = m.sender === 'customer';
+          return `
+            <div class="flex ${isCust ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[78%] chat-bubble px-3 py-2 border ${isCust ? 'bg-custBubble border-green-200/80' : 'bg-panel border-borderLine'} text-ink">
+                ${!isCust ? `<div class="text-[10px] font-semibold text-tealMain mb-0.5">${m.senderLabel || 'Agent'}</div>` : ''}
+                <div class="text-[13px] whitespace-pre-wrap break-words">${m.text}</div>
+                <div class="text-[10px] text-slate-500 text-right mt-1 tabular-nums">${m.time}${m.status === 'sending' ? ' • sending...' : ''}${m.status === 'error' ? ' • failed' : ''}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        body.scrollTop = body.scrollHeight;
+      } else if (appState.detailTab === 'timeline') {
+        body.className = 'flex-1 min-h-0 overflow-y-auto thin-scroll bg-panel p-4 animate-in';
+        body.innerHTML = `
+          <div class="border-l-2 border-borderLine pl-4 space-y-4">
+            ${c.timeline.map(item => `
+              <div class="relative">
+                <span class="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-tealMain border-2 border-panel"></span>
+                <div class="text-[11px] font-mono text-slate-500">${item.time}</div>
+                <div class="text-xs text-ink font-medium mt-0.5">${item.event}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (appState.detailTab === 'tms') {
+        body.className = 'flex-1 min-h-0 overflow-y-auto thin-scroll bg-panel p-4 animate-in';
+        if (!c.tmsWrites.length) {
+          body.innerHTML = `<div class="text-xs text-slate-500 py-4">No TMS write payloads recorded yet for this AWB.</div>`;
+        } else {
+          body.innerHTML = `
+            <div class="overflow-x-auto border border-borderLine rounded">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-page border-b border-borderLine text-[11px] text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2 font-medium">Time</th>
+                    <th class="px-3 py-2 font-medium">Endpoint</th>
+                    <th class="px-3 py-2 font-medium">Status</th>
+                    <th class="px-3 py-2 font-medium">Payload</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-borderLine">
+                  ${c.tmsWrites.map(w => `
+                    <tr>
+                      <td class="px-3 py-2 font-mono text-slate-500 whitespace-nowrap">${w.time}</td>
+                      <td class="px-3 py-2 font-mono text-ink whitespace-nowrap">${w.endpoint}</td>
+                      <td class="px-3 py-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded ${w.status === 'done' ? 'bg-greenBg text-greenOk' : 'bg-amberBg text-amberWarn'} font-mono text-[11px]">${w.status}</span></td>
+                      <td class="px-3 py-2 font-mono text-[11px] text-slate-600">${w.payload}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+    }
+
+    /* ============================================================
+     * OPS ACTIONS: TAKE OVER, SEND, CLOSE, COPY LINK
+     * ============================================================ */
+    function toggleTakeOver() {
+      const c = getSelected();
+      if (c.owner === 'Agent') {
+        c.owner = 'Human';
+        c.timeline.push({ time: nowTime(), event: 'Human ops took over conversation' });
+        showToast('Taken over — you can now reply');
+      } else {
+        c.owner = 'Agent';
+        c.timeline.push({ time: nowTime(), event: 'Conversation handed back to AI Agent' });
+        showToast('Returned to AI Agent');
+      }
+      renderAll();
+    }
+
+    function sendOpsMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('opsReplyInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const c = getSelected();
+      c.messages.push({
+        id: 'm' + Date.now(),
+        sender: 'ops',
+        senderLabel: 'Ops (Me)',
+        text,
+        time: nowTime(),
+        status: 'sent',
+      });
+      input.value = '';
+      renderDetailBody();
+    }
+
+    function openCloseConfirm() {
+      const c = getSelected();
+      document.getElementById('closeModalAwb').textContent = c.awb;
+      document.getElementById('closeConfirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('closeConfirmModal').classList.add('hidden');
+    }
+
+    function confirmCloseChat() {
+      const c = getSelected();
+      c.state = 'Closed';
+      c.outcome = 'Returned';
+      c.timeline.push({ time: nowTime(), event: 'Ops closed the chat' });
+      closeConfirmDialog();
+      showToast(`Closed chat ${c.awb}`);
+      renderAll();
+    }
+
+    function copyChatLink() {
+      const c = getSelected();
+      const fakeUrl = `${window.location.origin}/chat/${c.awb}`;
+      const ta = document.createElement('textarea');
+      ta.value = fakeUrl;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied: ' + `/chat/${c.awb}`);
+      } catch (err) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ============================================================
+     * VIEW 2: CUSTOMER CHAT (/chat/{id})
+     * ============================================================ */
+    function renderCustomerChat() {
+      const c = getSelected();
+      document.getElementById('custHeaderBrand').textContent = c.brand;
+      document.getElementById('custHeaderSub').textContent = `AWB ${c.awb} • Delivery Support`;
+      document.getElementById('custHeaderStatus').innerHTML = getStateBadgeHtml(c.state);
+      document.getElementById('custLangLabel').textContent = `Language: ${c.language}`;
+
+      const area = document.getElementById('custMessagesArea');
+      area.innerHTML = c.messages.map(m => {
+        const isCust = m.sender === 'customer';
+        const statusText = m.status === 'sending'
+          ? ' • sending...'
+          : m.status === 'error'
+          ? ` • <button onclick="retryMessage('${m.id}')" class="text-redAlert font-semibold underline ml-1">Retry</button>`
+          : '';
+        return `
+          <div class="flex ${isCust ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] chat-bubble px-3 py-2 border ${isCust ? 'bg-custBubble border-green-200/80' : 'bg-panel border-borderLine'} text-ink">
+              <div class="text-[13px] whitespace-pre-wrap break-words">${m.text}</div>
+              <div class="text-[10px] text-slate-500 text-right mt-1 tabular-nums">${m.time}${statusText}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      area.scrollTop = area.scrollHeight;
+
+      // Opt-out banner
+      const optBanner = document.getElementById('custOptOutBanner');
+      if (c.state === 'Opted out') {
+        optBanner.classList.remove('hidden');
+      } else {
+        optBanner.classList.add('hidden');
+      }
+
+      // Quick replies (Yes / No / STOP localized; STOP always stays STOP)
+      const qRow = document.getElementById('quickRepliesRow');
+      const labels = QUICK_REPLIES[c.language] || QUICK_REPLIES.English;
+      qRow.innerHTML = labels.map(lbl => {
+        const isStop = lbl === 'STOP';
+        return `
+          <button type="button" onclick="sendQuickReply('${lbl}')"
+            class="flex-1 py-1.5 px-2 rounded text-xs font-semibold border ${isStop ? 'border-redAlert text-redAlert bg-panel hover:bg-redBg' : 'border-tealMain text-tealMain bg-panel hover:bg-teal-50'}">
+            ${lbl}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function sendQuickReply(label) {
+      dispatchCustomerText(label);
+    }
+
+    function sendCustomerMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('custReplyInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      dispatchCustomerText(text);
+    }
+
+    function dispatchCustomerText(text) {
+      const c = getSelected();
+      const simError = document.getElementById('simulateErrorToggle').checked;
+      const msgId = 'mc' + Date.now();
+      const msg = {
+        id: msgId,
+        sender: 'customer',
+        text,
+        time: nowTime(),
+        status: 'sending',
+      };
+      c.messages.push(msg);
+      renderCustomerChat();
+
+      // Simulate brief network send
+      setTimeout(() => {
+        if (simError) {
+          msg.status = 'error';
+          renderCustomerChat();
+        } else {
+          msg.status = 'sent';
+          if (text.trim().toUpperCase() === 'STOP') {
+            c.state = 'Opted out';
+            c.outcome = 'Opted out';
+            c.timeline.push({ time: nowTime(), event: 'Customer tapped STOP — Opted out' });
+            c.tmsWrites.push({
+              time: nowTime(),
+              endpoint: `POST /tms/awb/${c.awb}/optout`,
+              status: '200 OK',
+              payload: '{ "channel": "whatsapp", "opt_out": true }',
+            });
+          } else {
+            c.timeline.push({ time: nowTime(), event: `Customer replied: "${text}"` });
+          }
+          renderCustomerChat();
+          renderList();
+          renderDetail();
+        }
+      }, 650);
+    }
+
+    function retryMessage(msgId) {
+      const c = getSelected();
+      const msg = c.messages.find(m => m.id === msgId);
+      if (!msg) return;
+      msg.status = 'sending';
+      renderCustomerChat();
+      setTimeout(() => {
+        msg.status = 'sent';
+        renderCustomerChat();
+        renderDetail();
+        showToast('Message sent');
+      }, 500);
+    }
+
+    function renderAll() {
+      renderList();
+      renderDetail();
+      if (appState.view === 'chat') renderCustomerChat();
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      const initial = getSelected();
+      document.getElementById('headerChatRoute').textContent = `/chat/${initial.awb}`;
+      renderAll();
+    });
+  </script>
+  <script src="/static/live.js"></script>
+</body>
+</html>

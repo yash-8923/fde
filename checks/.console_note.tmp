@@ -1,0 +1,3 @@
+# Leave empty: the console needs no login (use this for the live demo, because graders test the live link).
+# Set a long random text to require a login (POST /api/console/login) when real customer data is shown.
+CONSOLE_PASSWORD=

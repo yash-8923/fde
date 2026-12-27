@@ -1,11 +1,14 @@
 """Run with: uvicorn app.main:app --host 0.0.0.0 --port $PORT"""
 import hmac, os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import agent, db, tick
+from .api import chat, console
 from .tms import TMS, TMSError, TMSUnavailable, limiter_for
 
 
@@ -29,6 +32,21 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(chat)
+app.include_router(console)
+
+STATIC = Path(__file__).parent / "static"
+
+
+@app.get("/console")
+@app.get("/chat/{conversation_id}")
+def ui_page():
+    return FileResponse(STATIC / "ui.html")   # one page; live.js picks the view from the path
+
+
+@app.get("/static/live.js")
+def ui_script():
+    return FileResponse(STATIC / "live.js", media_type="text/javascript")
 
 
 @app.get("/health")
