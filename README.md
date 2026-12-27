@@ -2,7 +2,9 @@
 
 My agent reaches customers after a failed cash-on-delivery (COD) delivery, fixes the problem in chat, and writes the result back to the transport management system (TMS).
 
-**Live:** [ops console](https://fde-22cl.onrender.com/console) (open a chat with "Open customer chat") · [health](https://fde-22cl.onrender.com/health) · [discovery note](docs/discovery.md) · [code](https://github.com/yash-8923/fde)
+- **Live:** [ops console](https://fde-22cl.onrender.com/console) (open a chat with "Open customer chat") · [health](https://fde-22cl.onrender.com/health)
+- **Docs:** [architecture](https://github.com/yash-8923/fde/blob/main/docs/architecture.md) · [discovery note](docs/discovery.md) · [API spec](docs/api.md) · [deployment](docs/deploy.md) · [health](https://fde-22cl.onrender.com/health)
+- **Source:** [repo](https://github.com/yash-8923/fde) · [issues](https://github.com/yash-8923/fde/issues) · [PRs](https://github.com/yash-8923/fde/pulls)
 
 ## Brief coverage
 
