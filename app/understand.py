@@ -1,6 +1,7 @@
 """Reads one customer message. Rules first, then a small LLM that returns only JSON fields.
 Addresses, pincodes and phone numbers are read by rules and never sent to the LLM."""
 import json, logging, os, re, time, urllib.error, urllib.request
+from datetime import timedelta
 
 log = logging.getLogger(__name__)
 
@@ -12,7 +13,19 @@ OFFSET = {"today": 0, "tomorrow": 1, "day_after_tomorrow": 2, "in_3_days": 3}
 DAYS = [("day_after_tomorrow", ["day after tomorrow", "day after", "parso", "parson", "परसों", "நாளை மறுநாள்"]),
         ("tomorrow", ["tomorrow", "tmrw", "tomorow", "kal", "कल", "நாளை"]),
         ("today", ["today", "aaj", "aj", "आज", "இன்று", "இன்றே"]),
-        ("in_3_days", ["in 3 days", "in three days", "teen din", "तीन दिन"])]
+        ("in_3_days", ["in 3 days", "in three days", "teen din", "तीन दिन"]),
+        ("wd0", ["monday", "somvar", "somwar", "सोमवार", "திங்கட்கிழமை", "திங்கள்"]),
+        ("wd1", ["tuesday", "mangalvar", "mangalwar", "मंगलवार", "செவ்வாய்க்கிழமை", "செவ்வாய்"]),
+        ("wd2", ["wednesday", "budhvar", "budhwar", "बुधवार", "புதன்கிழமை", "புதன்"]),
+        ("wd3", ["thursday", "guruvar", "guruwar", "गुरुवार", "வியாழக்கிழமை", "வியாழன்"]),
+        ("wd4", ["friday", "shukravar", "shukrawar", "शुक्रवार", "வெள்ளிக்கிழமை"]),
+        ("wd5", ["saturday", "shanivar", "shaniwar", "शनिवार", "சனிக்கிழமை"]),
+        ("wd6", ["sunday", "ravivar", "raviwar", "रविवार", "ஞாயிற்றுக்கிழமை", "ஞாயிறு"])]
+# "30 tarikh", "30 dec", "30th". An ordinal before an address or count word ("4th cross") is not a date.
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+DATE = re.compile(r" (\d{1,2})(?:st|nd|rd|th)? (?:(?:ஆம் )?(?:tarikh|tareekh|तारीख|தேதி)|(%s)(?:uary|ruary|ch|il|e|y|ust|t|tember|ember|ober)?)(?= )"
+                  r"| (\d{1,2})(?:st|nd|rd|th)(?= )(?! (?:floor|cross|main|block|street|lane|stage|phase|sector|road|avenue|house|time) )"
+                  % "|".join(MONTHS))
 SLOTS = [("morning", ["morning", "subah", "सुबह", "காலை"]),
          ("afternoon", ["afternoon", "dopahar", "दोपहर", "மதியம்"]),
          ("evening", ["evening", "evng", "eve", "shaam", "sham", "शाम", "மாலை"])]
@@ -68,6 +81,17 @@ def is_no(t):
     return 0 < len(words) <= 4 and any(w in NO_WORDS for w in words)
 
 
+def days_ahead(day, today):
+    """Days from today for a day label. None when it is outside the TMS window (today to today + 3)."""
+    if day in OFFSET:
+        return OFFSET[day]
+    for n in range(4):
+        d = today + timedelta(days=n)
+        if day in (f"wd{d.weekday()}", f"date{d.day}", f"date{d.day}/{d.month}"):
+            return n
+    return None
+
+
 def read_time(text, table):
     """'not_said', one label, or None when the message is not clear."""
     found, rejected = set(), False
@@ -79,6 +103,9 @@ def read_time(text, table):
                 if f" {w} " in c:
                     labels.add(label)
                     c = c.replace(f" {w} ", " ")
+        if table is DAYS:
+            for num, month, ordinal in DATE.findall(c):
+                labels.add(f"date{int(num or ordinal)}" + (f"/{MONTHS.index(month) + 1}" if month else ""))
         if labels and has(c, NEGATION):
             rejected = True
         else:

@@ -154,8 +154,9 @@ def handle_message(c, tms, conv_id, text):
         conv = get_conv(c, conv_id)
         c.execute("INSERT INTO messages (conversation_id, direction, text) VALUES (%s, 'in', %s)", (conv_id, text))
         c.execute("UPDATE conversations SET last_customer_at = now() WHERE id = %s", (conv_id,))
-        if conv["owner"] == "human" or conv["state"] in SILENT_STATES:
-            return []
+        silent = conv["owner"] == "human" or conv["state"] in SILENT_STATES
+        if silent and (conv["state"] == "opted_out" or not understand.is_stop(text)):
+            return []                          # STOP opts out even in a closed or human-owned chat
         detected = L.detect(text)
         if detected:
             conv["lang"] = detected
@@ -231,8 +232,9 @@ def apply_info(conv, r):
     """Merge what the message said into the conversation. Returns (changed, problem)."""
     s, changed, problem = conv["slots"], False, None
     if r["day"] not in (None, "not_said"):
-        d = today() + timedelta(days=understand.OFFSET[r["day"]])
-        if d.weekday() == 6:
+        n = understand.days_ahead(r["day"], today())
+        d = None if n is None else today() + timedelta(days=n)
+        if d is None or d.weekday() == 6:
             problem = "bad_day"
         elif s.get("date") != d.isoformat():
             s["date"], changed = d.isoformat(), True

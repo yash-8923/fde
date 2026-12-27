@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app import understand as u
@@ -94,3 +96,16 @@ def test_rule_intent(text, intent):
 @pytest.mark.parametrize("text", ["cancel mat karna, kal subah aa jana", "Don't cancel it, just send it again tomorrow"])
 def test_a_negated_cancel_with_a_new_day_is_a_reschedule(text):
     assert u.read(text)["intent"] == "reschedule"
+
+
+
+@pytest.mark.parametrize("text,ahead", [
+    ("Wednesday evening", 3), ("budhwar ko bhejo", 3), ("30 tarikh", 3), ("on 29th please", 2), ("Dec 28 nahi, 29 dec", 2),
+    ("புதன்கிழமை", 3), ("friday", None), ("5 jan", None), ("30 jan", None)])
+def test_weekdays_and_dates(text, ahead):
+    day = u.read_time(text, u.DAYS)
+    assert day not in (None, "not_said") and u.days_ahead(day, date(2026, 12, 27)) == ahead
+
+
+def test_address_ordinal_is_not_a_date():
+    assert u.read_time("12, 4th Cross, 2nd floor, 3 Marg, 5 Junction Road", u.DAYS) == "not_said"

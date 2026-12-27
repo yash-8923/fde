@@ -255,3 +255,11 @@ def test_opt_out_covers_one_shipment_unless_the_scope_is_phone(c, tms, fake, ten
     third, _ = agent.open_conversation(c, tenant, ndr_with_shared_phone(2))
     talk(c, tms, third["id"], "STOP")
     assert agent.open_conversation(c, tenant, ndr_with_shared_phone(3)) == (None, [])     # now every shipment of the phone
+
+
+
+def test_stop_works_after_abuse_close(c, tms, fake, tenant):
+    cid = start(c, fake, tenant)[0]
+    talk(c, tms, cid, "useless idiots")
+    assert "unsubscribed" in talk(c, tms, cid, "STOP")[0]
+    assert talk(c, tms, cid, "STOP") == []
