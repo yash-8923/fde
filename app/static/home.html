@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dellivery NDR Rescue — Save failed COD deliveries in one chat.</title>
+<style>
+  :root{
+    --text:#1B2430;
+    --bg:#F4F6F8;
+    --panel:#FFFFFF;
+    --teal:#0F766E;
+    --teal-dark:#0B5F59;
+    --green:#178A4C;
+    --green-bg:#E6F4EB;
+    --amber:#8A6D1B;
+    --amber-bg:#FEF3C7;
+    --red:#C0392B;
+    --red-bg:#FDECEA;
+    --border:#DDE3E8;
+    --muted:#66707D;
+    --chat-bg:#EFE9E1;
+    --customer:#D9FDD3;
+    --radius:14px;
+    --radius-lg:20px;
+    --radius-xl:24px;
+    --shadow-sm:0 1px 2px rgba(27,36,48,.05),0 4px 14px rgba(27,36,48,.05);
+    --shadow-md:0 2px 4px rgba(27,36,48,.06),0 10px 28px rgba(27,36,48,.08);
+    --shadow-lg:0 4px 8px rgba(27,36,48,.05),0 20px 48px rgba(27,36,48,.11);
+    --shadow-teal:0 6px 18px rgba(15,118,110,.22);
+    --ease:cubic-bezier(.22,1,.36,1);
+    --dur:.18s;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Tamil",Arial,sans-serif;
+    background:var(--bg);color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  a:hover{text-decoration:underline}
+  section{scroll-margin-top:76px}
+  .wrap{max-width:1140px;margin:0 auto;padding-left:24px;padding-right:24px}
+
+  /* ---------- 1 Header (thin top bar) ---------- */
+  header{
+    position:sticky;top:0;z-index:20;background:var(--bg);
+    border-bottom:1px solid var(--border);
+  }
+  .header-in{
+    height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+  .brand:hover{text-decoration:none}
+  .brand-mark{
+    width:27px;height:27px;border-radius:7px;background:var(--teal);color:#fff;flex:none;
+    display:grid;place-items:center;font-size:14px;line-height:1;
+  }
+  .header-right{display:flex;align-items:center;gap:22px}
+  nav.main-nav{display:flex;align-items:center;gap:20px;font-size:13.5px}
+  nav.main-nav a{color:var(--muted);font-weight:600}
+  nav.main-nav a:hover{color:var(--text)}
+  .btn-console{
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+    background:var(--teal);color:#fff;font-weight:650;font-size:13.5px;
+    padding:9px 15px;border-radius:8px;border:1px solid var(--teal);
+  }
+  .btn-console:hover{background:var(--teal-dark);text-decoration:none}
+
+  /* ---------- Shared section styles ---------- */
+  .block{padding:72px 0}
+  .block + .block{border-top:1px solid var(--border)}
+  .kicker{
+    font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--teal);
+    margin:0 0 10px;
+  }
+  h2{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;font-weight:750}
+  .lead{font-size:16.5px;line-height:1.6;color:var(--muted);margin:0;max-width:62ch}
+  .section-head{max-width:680px;margin-bottom:30px}
+
+  /* ---------- 2 Hero + demo ---------- */
+  .hero-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start;
+  }
+  .left{padding-top:22px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--teal);background:#E6F2F0;border:1px solid #CBE3DF;
+    border-radius:999px;padding:6px 11px;margin-bottom:18px;
+  }
+  h1{font-size:44px;line-height:1.08;letter-spacing:-.03em;margin:0 0 16px;font-weight:750}
+  .sub{font-size:16.5px;line-height:1.55;color:var(--muted);margin:0 0 24px;max-width:46ch}
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:9px;background:var(--teal);color:#fff;font-weight:650;font-size:15px;
+    padding:13px 20px;border-radius:10px;border:1px solid var(--teal);
+  }
+  .btn-primary:hover{background:var(--teal-dark);text-decoration:none}
+  .note{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-top:28px}
+  .note h3{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:700}
+  .note p{margin:0;font-size:14.5px;line-height:1.6;color:#344054}
+  .note strong{color:var(--text)}
+  .left-meta{margin-top:18px;font-size:13px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .left-meta b{color:var(--text);font-weight:600}
+  .tick{color:var(--green);font-weight:800}
+
+  /* Demo panel */
+  .demo{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:16px 16px 14px;box-shadow:0 8px 24px rgba(27,36,48,.06)}
+  .demo-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 2px 12px}
+  .langs{display:flex;gap:6px;flex-wrap:wrap}
+  .lang-btn{appearance:none;border:1px solid var(--border);background:#fff;color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;cursor:pointer}
+  .lang-btn:hover{border-color:#B9C4CE}
+  .lang-btn.active{background:var(--teal);border-color:var(--teal);color:#fff}
+  .demo-note{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .status{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted)}
+  .status .sdot{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+  .status.rescued{background:var(--green-bg);border-color:#BFE3CD;color:var(--green)}
+  .status.rescued .sdot{background:var(--green)}
+  .status.optout{background:var(--red-bg);border-color:#F3C6C0;color:var(--red)}
+  .status.optout .sdot{background:var(--red)}
+  .status.waiting{background:var(--amber-bg);border-color:#F0DDA6;color:var(--amber)}
+  .restart-link{background:none;border:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--teal);cursor:pointer;padding:4px 2px}
+  .restart-link:hover{text-decoration:underline}
+  .chat{background:var(--chat-bg);border:1px solid #E3DCD0;border-radius:12px;padding:16px 14px 14px;min-height:296px;max-height:296px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+  .chat-intro{text-align:center;font-size:11.5px;color:#8A7F6F;font-weight:600;letter-spacing:.02em;margin:2px 0 4px}
+  .msg{max-width:82%;animation:fade .18s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .msg .who{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7A6F5D;margin:0 0 4px 2px}
+  .msg.you .who{text-align:right;color:#5B7A55;margin-right:2px}
+  .bubble{font-size:14.5px;line-height:1.5;padding:10px 12px 8px;border-radius:10px;box-shadow:0 1px 1px rgba(0,0,0,.06);overflow-wrap:break-word}
+  .msg.agent{align-self:flex-start}
+  .msg.agent .bubble{background:#fff;border-top-left-radius:2px}
+  .msg.you{align-self:flex-end}
+  .msg.you .bubble{background:var(--customer);border-top-right-radius:2px}
+  .time{display:block;text-align:right;font-size:10.5px;color:#8A948F;margin-top:3px}
+  .typing{display:inline-flex;gap:4px;align-items:center;padding:4px 2px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#A8A29E;display:block;animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .banner{align-self:center;text-align:center;font-size:13.5px;font-weight:700;padding:10px 16px;border-radius:999px;margin-top:4px;animation:fade .18s ease-out}
+  .banner.rescued{background:var(--green-bg);color:var(--green);border:1px solid #BFE3CD}
+  .banner.optout{background:var(--red-bg);color:var(--red);border:1px solid #F3C6C0}
+  .replies{display:flex;gap:8px;flex-wrap:wrap;padding:12px 2px 4px;min-height:52px;align-items:center}
+  .reply-btn{appearance:none;font:inherit;font-size:14px;font-weight:650;cursor:pointer;padding:10px 16px;border-radius:999px;border:1px solid var(--teal);background:var(--teal);color:#fff}
+  .reply-btn:hover{background:var(--teal-dark)}
+  .reply-btn.secondary{background:#fff;color:var(--text);border-color:var(--border)}
+  .reply-btn.secondary:hover{border-color:#9AA8B5;background:#F8FAFC}
+  .reply-btn.yes{background:var(--green);border-color:var(--green)}
+  .reply-btn.yes:hover{background:#146C3A}
+  .reply-btn.stop{background:#fff;color:var(--red);border-color:#E8A9A3}
+  .reply-btn.stop:hover{background:var(--red-bg)}
+  .reply-btn:disabled{opacity:.45;cursor:not-allowed}
+  .replies-hint{font-size:12.5px;color:var(--muted)}
+  .steps{border-top:1px solid var(--border);margin-top:8px;padding:12px 2px 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .steps-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+  .step{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--muted);border:1px solid var(--border);background:#F8FAFC;border-radius:999px;padding:6px 11px}
+  .step .n{width:18px;height:18px;border-radius:50%;background:#E5EAF0;color:#5B6B7C;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+  .step.active{color:var(--teal);border-color:#9CCFC9;background:#EAF4F2}
+  .step.active .n{background:var(--teal);color:#fff}
+  .step.done{color:var(--green);border-color:#BFE3CD;background:var(--green-bg)}
+  .step.done .n{background:var(--green);color:#fff}
+  .step.skipped{opacity:.55;text-decoration:line-through}
+  .arrow-sep{color:#B6C0CA;font-weight:700}
+  .step-note{width:100%;font-size:12.5px;color:var(--muted);padding-left:2px}
+
+  /* ---------- 3 Problem ---------- */
+  .big-nums{
+    display:flex;align-items:flex-end;gap:36px;flex-wrap:wrap;
+    padding:8px 0 26px;border-bottom:1px solid var(--border);
+  }
+  .big-num{font-size:clamp(52px,7vw,76px);line-height:1;font-weight:800;letter-spacing:-.035em}
+  .big-num small{font-size:.42em;font-weight:750;color:var(--muted);letter-spacing:-.01em}
+  .big-label{font-size:15.5px;line-height:1.5;color:var(--muted);max-width:26ch;margin-top:10px}
+  .big-label strong{color:var(--text)}
+  .big-divider{width:1px;align-self:stretch;background:var(--border)}
+  .problem-line{font-size:17px;line-height:1.65;color:#344054;max-width:72ch;margin:26px 0 0}
+  .problem-line strong{color:var(--text)}
+
+  /* ---------- 4 How it works (clickable) ---------- */
+  .flow{display:flex;align-items:stretch;gap:8px}
+  .flow-btn{
+    appearance:none;font:inherit;text-align:left;flex:1;cursor:pointer;
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:16px 14px;color:var(--text);
+  }
+  .flow-btn:hover{border-color:#9CCFC9}
+  .flow-btn.active{border-color:var(--teal);background:#EAF4F2}
+  .flow-btn .fno{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--teal);margin-bottom:6px}
+  .flow-btn .ftitle{display:block;font-size:15.5px;font-weight:700;line-height:1.3}
+  .flow-btn .fsub{display:block;font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:5px}
+  .flow-arrow{align-self:center;color:#B6C0CA;font-weight:800;flex:none}
+  .flow-detail{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 24px;margin-top:16px;min-height:124px;
+  }
+  .flow-detail h3{margin:0 0 8px;font-size:17px;letter-spacing:-.01em}
+  .flow-detail p{margin:0;font-size:15px;line-height:1.65;color:#344054;max-width:78ch}
+  .flow-out{
+    display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:13px;font-weight:650;
+    background:#F8FAFC;border:1px solid var(--border);border-radius:999px;padding:7px 12px;color:var(--text);
+  }
+  .flow-out span{color:var(--muted);font-weight:600}
+
+  /* ---------- 5 What you can test ---------- */
+  .task-list{border-top:1px solid var(--border)}
+  .task{
+    display:grid;grid-template-columns:64px 300px 1fr;gap:20px;align-items:baseline;
+    padding:22px 4px;border-bottom:1px solid var(--border);
+  }
+  .task-no{font-size:13px;font-weight:800;color:var(--teal);letter-spacing:.04em}
+  .task h3{margin:0;font-size:17px;letter-spacing:-.01em}
+  .task p{margin:0;font-size:15px;line-height:1.6;color:#344054}
+  .task p span.try{color:var(--teal);font-weight:650}
+  .test-cta{margin-top:26px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .test-cta p{margin:0;font-size:13.5px;color:var(--muted)}
+
+  /* ---------- 6 Results ---------- */
+  .table-wrap{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:640px;font-size:14.5px}
+  caption{text-align:left;padding:16px 20px 4px;font-weight:700;font-size:15px}
+  th,td{padding:14px 20px;text-align:left;border-top:1px solid var(--border);vertical-align:top;line-height:1.5}
+  thead th{border-top:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:#F8FAFC}
+  td.model{font-weight:700;white-space:nowrap}
+  td .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  .pass{color:var(--green);font-weight:750;white-space:nowrap}
+  .results-line{
+    display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px;
+    font-size:15px;color:var(--muted);
+  }
+  .results-line strong{color:var(--text)}
+  .results-line .sep{color:#B6C0CA}
+  .results-note{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6;max-width:76ch}
+
+  /* ---------- 7 Safety ---------- */
+  .safety-list{border-top:1px solid var(--border)}
+  .safety-row{
+    display:grid;grid-template-columns:280px 32px 1fr;gap:14px;align-items:baseline;
+    padding:20px 4px;border-bottom:1px solid var(--border);
+  }
+  .safety-row .prob{font-size:16px;font-weight:700;letter-spacing:-.01em}
+  .safety-row .arr{color:var(--teal);font-weight:800;text-align:center}
+  .safety-row .act{font-size:15px;line-height:1.65;color:#344054;margin:0}
+  .safety-row .act strong{color:var(--text)}
+  .tag-stop{color:var(--red)}
+
+  /* ---------- 8 Coverage chips ---------- */
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:650;
+    border:1px solid var(--border);background:var(--panel);border-radius:999px;padding:9px 14px;
+  }
+  .chip .mark{font-weight:800}
+  .chip.done{border-color:#BFE3CD;background:var(--green-bg);color:#146C3A}
+  .chip.done .mark{color:var(--green)}
+  .chip.partial{border-color:#F0DDA6;background:var(--amber-bg);color:var(--amber)}
+  .chip.partial .mark{color:var(--amber)}
+  .chip.next{color:var(--muted)}
+  .chip.next .mark{color:var(--muted)}
+  .chip.bonus{border-color:#CBE3DF;background:#EAF4F2;color:var(--teal-dark)}
+  .chip.bonus .mark{color:var(--teal)}
+  .coverage-line{font-size:15px;line-height:1.65;color:#344054;margin:20px 0 0;max-width:72ch}
+  .coverage-line strong{color:var(--text)}
+
+  /* ---------- 9 Limits ---------- */
+  .limit-list{border-top:1px solid var(--border);max-width:820px}
+  .limit-item{
+    display:grid;grid-template-columns:26px 190px 1fr;gap:16px;align-items:baseline;
+    padding:18px 4px;border-bottom:1px solid var(--border);
+  }
+  .limit-item .dash{color:var(--teal);font-weight:800}
+  .limit-item h3{margin:0;font-size:16px}
+  .limit-item p{margin:0;font-size:15px;line-height:1.6;color:#344054}
+
+  /* ---------- 10 Footer (one line) ---------- */
+  footer{border-top:1px solid var(--border)}
+  .footer-in{
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    padding:18px 24px 22px;font-size:13.5px;color:var(--muted);text-align:center;
+  }
+  .footer-in a{font-weight:600;color:var(--text)}
+  .footer-in .sep{color:#B6C0CA}
+  .health-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px;vertical-align:1px}
+
+  /* ============================================================
+     PROFESSIONAL POLISH LAYER — radii, shadows, snappy motion
+     (vanilla CSS only, no external assets; quick .18–.45s moves)
+     ============================================================ */
+  ::selection{background:#BFE3DD;color:var(--text)}
+  header{
+    background:rgba(244,246,248,.92);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transition:box-shadow var(--dur) ease;
+  }
+  header.scrolled{box-shadow:0 6px 24px rgba(27,36,48,.09)}
+  .brand-mark{transition:transform var(--dur) var(--ease);box-shadow:0 4px 10px rgba(15,118,110,.28)}
+  .brand:hover .brand-mark{transform:rotate(-14deg) scale(1.06)}
+  nav.main-nav a{transition:color var(--dur) ease}
+  .btn-console,.btn-primary{
+    border-radius:12px;
+    transition:background var(--dur) ease,transform var(--dur) var(--ease),box-shadow var(--dur) ease;
+  }
+  .btn-console{box-shadow:0 4px 12px rgba(15,118,110,.18)}
+  .btn-primary{box-shadow:var(--shadow-teal);padding:14px 22px}
+  .btn-console:hover,.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(15,118,110,.26)}
+  .btn-console:active,.btn-primary:active{transform:scale(.98)}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+
+  /* hero dot texture (flat dots, no colour wash) + balanced headline */
+  #top{
+    background-image:radial-gradient(#E2E8EF 1px,transparent 1.1px);
+    background-size:22px 22px;
+  }
+  h1{letter-spacing:-.035em;text-wrap:balance}
+  h2{text-wrap:balance}
+  .eyebrow{box-shadow:var(--shadow-sm)}
+  .note{border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);transition:transform var(--dur) var(--ease),box-shadow var(--dur) ease}
+  .note:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+
+  /* demo panel elevation + snappy controls */
+  .demo{border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);border-color:#E1E8EE}
+  .lang-btn{transition:background var(--dur) ease,color var(--dur) ease,border-color var(--dur) ease,transform var(--dur) var(--ease),box-shadow var(--dur) ease}
+  .lang-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+  .lang-btn:active{transform:scale(.97)}
+  .lang-btn.active{box-shadow:0 6px 14px rgba(15,118,110,.24)}
+  .restart-link{transition:opacity var(--dur) ease}
+  .restart-link:hover{opacity:.75}
+  .chat{border-radius:18px;box-shadow:inset 0 1px 4px rgba(80,66,44,.08);scrollbar-width:thin;scrollbar-color:#CFC6B8 transparent}
+  .chat::-webkit-scrollbar{width:6px}
+  .chat::-webkit-scrollbar-thumb{background:#CFC6B8;border-radius:99px}
+  .bubble{border-radius:16px;box-shadow:0 1px 2px rgba(27,36,48,.08)}
+  .msg.agent .bubble{border-top-left-radius:5px}
+  .msg.you .bubble{border-top-right-radius:5px}
+  .status{transition:background var(--dur) ease,color var(--dur) ease,border-color var(--dur) ease}
+  .reply-btn{transition:background var(--dur) ease,transform var(--dur) var(--ease),box-shadow var(--dur) ease,opacity var(--dur) ease;border-radius:999px;box-shadow:0 4px 12px rgba(27,36,48,.10)}
+  .reply-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(27,36,48,.14)}
+  .reply-btn:active{transform:scale(.97)}
+  .reply-btn.yes{box-shadow:0 6px 16px rgba(23,138,76,.26)}
+  .reply-btn.stop{box-shadow:0 4px 12px rgba(192,57,43,.12)}
+  .step{transition:background var(--dur) ease,color var(--dur) ease,border-color var(--dur) ease,transform var(--dur) var(--ease)}
+  .step.active{transform:scale(1.04);box-shadow:0 4px 12px rgba(15,118,110,.16)}
+  .step.done{box-shadow:0 4px 12px rgba(23,138,76,.12)}
+  @keyframes fade{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes blink{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  .typing i{animation-name:blink;animation-duration:.9s}
+
+  /* section rhythm */
+  .kicker{display:flex;align-items:center;gap:10px}
+  .kicker::before{content:"";width:24px;height:2px;border-radius:2px;background:var(--teal);flex:none}
+  .big-num{font-variant-numeric:tabular-nums}
+
+  /* flow steps: lift on hover, tactile active state */
+  .flow-btn{border-radius:16px;box-shadow:var(--shadow-sm);transition:border-color var(--dur) ease,background var(--dur) ease,transform var(--dur) var(--ease),box-shadow var(--dur) ease}
+  .flow-btn:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  .flow-btn:active{transform:scale(.985)}
+  .flow-btn.active{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,118,110,.16)}
+  .flow-detail{border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+  @keyframes detailIn{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .detail-pop{animation:detailIn .26s var(--ease)}
+
+  /* list rows: quiet white hover */
+  .task,.safety-row,.limit-item{border-radius:14px;transition:background var(--dur) ease}
+  .task:hover,.safety-row:hover,.limit-item:hover{background:#FFFFFF}
+
+  /* table */
+  .table-wrap{border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+  tbody tr{transition:background var(--dur) ease}
+  tbody tr:hover{background:#F8FAFC}
+  td.model .mono{background:#EEF3F0;border:1px solid #E1EAE4;border-radius:7px;padding:3px 8px;color:var(--teal-dark)}
+  .pass{background:var(--green-bg);border-radius:999px;padding:4px 10px}
+
+  /* chips */
+  .chip{box-shadow:var(--shadow-sm);transition:transform var(--dur) var(--ease),box-shadow var(--dur) ease}
+  .chip:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+
+  footer a{transition:color var(--dur) ease,opacity var(--dur) ease}
+  footer a:hover{opacity:.75}
+
+  /* scroll reveal — added by JS, gated on .js so no-JS still shows all */
+  .js .reveal{opacity:0;transform:translateY(16px)}
+  .js .reveal.in{
+    opacity:1;transform:none;
+    transition:opacity .45s var(--ease),transform .45s var(--ease);
+  }
+  @media (prefers-reduced-motion:reduce){
+    .js .reveal{opacity:1;transform:none}
+    .js .reveal.in{transition:none}
+    .btn-console:hover,.btn-primary:hover,.flow-btn:hover,.chip:hover,.note:hover{transform:none}
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:28px}
+    .task{grid-template-columns:44px 1fr}
+    .task p{grid-column:2}
+    .safety-row{grid-template-columns:1fr;gap:6px}
+    .safety-row .arr{text-align:left;transform:rotate(90deg);transform-origin:left center;margin-left:8px}
+    .limit-item{grid-template-columns:22px 1fr}
+    .limit-item p{grid-column:2}
+  }
+  @media (max-width:760px){
+    .block{padding:52px 0}
+    h1{font-size:34px}
+    h2{font-size:25px}
+    .flow{flex-direction:column}
+    .flow-arrow{align-self:center;transform:rotate(90deg);padding:1px 0}
+    .flow-btn .fsub{display:none}
+    nav.main-nav a:not(.keep){display:none}
+    .header-right{gap:12px}
+    .big-nums{gap:28px}
+    .big-divider{display:none}
+    .chat{min-height:260px;max-height:320px}
+    .wrap{padding-left:18px;padding-right:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .msg,.banner{animation:none}
+    .typing i{animation:none}
+    .chat{scroll-behavior:auto}
+  }
+</style>
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+<!-- 1 · Header -->
+<header>
+  <div class="wrap header-in">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">↻</span>
+      Dellivery NDR Rescue
+    </a>
+    <div class="header-right">
+      <nav class="main-nav" aria-label="Page">
+        <a href="#demo">Demo</a>
+        <a href="#how">How it works</a>
+        <a href="#results">Results</a>
+        <a class="keep" href="https://github.com/yash-8923/fde">GitHub</a>
+      </nav>
+      <a class="btn-console" href="/console">Open console</a>
+    </div>
+  </div>
+</header>
+
+<!-- 2 · Hero + demo -->
+<section class="block" id="top" style="padding-top:44px">
+  <div class="wrap hero-grid" id="demo">
+    <div class="left">
+      <span class="eyebrow">COD · NDR · WhatsApp-style chat</span>
+      <h1>Save failed COD deliveries in one chat.</h1>
+      <p class="sub">One clear message in the customer&rsquo;s own language, one easy reply — and the retry is booked in the TMS.</p>
+
+      <a class="btn-primary" href="/console">Open ops console <span aria-hidden="true">→</span></a>
+
+      <div class="note" id="discovery">
+        <h3>Discovery note</h3>
+        <p>Users, success metrics, scope, trade-offs and risks: <a href="https://github.com/yash-8923/fde/blob/main/docs/discovery.md"><strong>read the discovery note</strong></a>.</p>
+      </div>
+
+      <p class="left-meta">
+        <span><span class="tick">✓</span> <b>Scripted demo</b> — no API call</span><span>·</span>
+        <span><b>4 languages</b></span><span>·</span>
+        <span>Nothing is sent</span>
+      </p>
+    </div>
+
+    <div class="demo" aria-label="Delivery NDR Rescue demo">
+      <div class="demo-top">
+        <div class="langs" role="tablist" aria-label="Demo language">
+          <button class="lang-btn active" data-lang="en" role="tab" aria-selected="true">English</button>
+          <button class="lang-btn" data-lang="hinglish" role="tab" aria-selected="false">Hinglish</button>
+          <button class="lang-btn" data-lang="hi" role="tab" aria-selected="false">हिन्दी</button>
+          <button class="lang-btn" data-lang="ta" role="tab" aria-selected="false">தமிழ்</button>
+        </div>
+        <div class="demo-note">
+          <span>Demo · sample data · nothing is sent</span>
+          <span class="status waiting" id="status"><span class="sdot"></span><span id="statusText">Waiting for reply</span></span>
+          <button class="restart-link" id="restartTop" type="button">Restart</button>
+        </div>
+      </div>
+
+      <div class="chat" id="chat" aria-live="polite" aria-label="Demo chat"></div>
+
+      <div class="replies" id="replies"></div>
+
+      <div class="steps" aria-label="Agent steps">
+        <span class="steps-label">Steps</span>
+        <span class="step active" id="step1"><span class="n">1</span> Read</span>
+        <span class="arrow-sep" aria-hidden="true">→</span>
+        <span class="step" id="step2"><span class="n">2</span> Confirm</span>
+        <span class="arrow-sep" aria-hidden="true">→</span>
+        <span class="step" id="step3"><span class="n">3</span> TMS write</span>
+        <span class="step-note" id="stepNote">Agent has read the failed delivery. Waiting for the customer to reply.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Problem -->
+<section class="block" id="problem">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">The problem</p>
+      <h2>A failed delivery becomes a costly return.</h2>
+    </div>
+    <div class="big-nums">
+      <div>
+        <div class="big-num">18<small>%</small></div>
+        <p class="big-label">of COD orders <strong>fail on the first delivery attempt</strong></p>
+      </div>
+      <div class="big-divider" aria-hidden="true"></div>
+      <div>
+        <div class="big-num">₹150<small>–₹200</small></div>
+        <p class="big-label">cost of <strong>each RTO</strong> — every order sent back to origin</p>
+      </div>
+    </div>
+    <p class="problem-line">The customer is unreachable, the address is wrong, or the order is refused. Today the ops team calls by hand. <strong>This agent asks in chat and writes the answer to the TMS.</strong></p>
+  </div>
+</section>
+
+<!-- 4 · How it works -->
+<section class="block" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">How it works</p>
+      <h2>NDR to rescued, in five steps.</h2>
+      <p class="lead">Click a step for its detail. The rule through all five: <strong>nothing is written to the TMS until the customer confirms.</strong></p>
+    </div>
+
+    <div class="flow" role="group" aria-label="How it works steps">
+      <button type="button" class="flow-btn active" data-flow="ndr" aria-pressed="true">
+        <span class="fno">Step 1</span><span class="ftitle">NDR</span>
+        <span class="fsub">A delivery fails</span>
+      </button>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <button type="button" class="flow-btn" data-flow="chat" aria-pressed="false">
+        <span class="fno">Step 2</span><span class="ftitle">Chat</span>
+        <span class="fsub">One clear message</span>
+      </button>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <button type="button" class="flow-btn" data-flow="confirm" aria-pressed="false">
+        <span class="fno">Step 3</span><span class="ftitle">Confirm</span>
+        <span class="fsub">Customer says yes / no</span>
+      </button>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <button type="button" class="flow-btn" data-flow="tms" aria-pressed="false">
+        <span class="fno">Step 4</span><span class="ftitle">TMS write</span>
+        <span class="fsub">Retry slot booked</span>
+      </button>
+      <span class="flow-arrow" aria-hidden="true">→</span>
+      <button type="button" class="flow-btn" data-flow="console" aria-pressed="false">
+        <span class="fno">Step 5</span><span class="ftitle">Console</span>
+        <span class="fsub">Ops can see &amp; take over</span>
+      </button>
+    </div>
+
+    <div class="flow-detail" id="flowDetail" aria-live="polite">
+      <h3 id="flowTitle">1 · NDR — the failure comes in</h3>
+      <p id="flowBody">The TMS flags a failed first COD attempt. Before anything is sent, the agent reads the order, the failure reason and the customer&rsquo;s preferred language.</p>
+      <span class="flow-out"><span>Output:</span> failed order queued for one retry chat</span>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · What you can test -->
+<section class="block" id="test">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">What you can test</p>
+      <h2>Four things to try in the console.</h2>
+      <p class="lead">Reschedule is live in the demo above. The rest are in the ops console — open it and run each one.</p>
+    </div>
+
+    <div class="task-list">
+      <div class="task">
+        <span class="task-no">01</span>
+        <h3>Reschedule</h3>
+        <p>Pick a slot — <strong>Tomorrow evening</strong>, <strong>Day after tomorrow evening</strong>… — then confirm <strong>Yes</strong>. <span class="try">Try it in the demo above ↑</span> — watch the step line reach <em>TMS write</em>.</p>
+      </div>
+      <div class="task">
+        <span class="task-no">02</span>
+        <h3>Change address</h3>
+        <p>Give a new address in the chat. The agent reads it back for confirmation <strong>before</strong> anything is written — it never books a guessed address.</p>
+      </div>
+      <div class="task">
+        <span class="task-no">03</span>
+        <h3>STOP</h3>
+        <p>Send <strong>STOP</strong> at any point. The customer is opted out immediately, no retry is booked, and no TMS write happens.</p>
+      </div>
+      <div class="task">
+        <span class="task-no">04</span>
+        <h3>Take over a chat</h3>
+        <p>From the console, an ops person can <strong>take over the conversation</strong>. The agent stops sending; the human continues in the same thread.</p>
+      </div>
+    </div>
+
+    <div class="test-cta">
+      <a class="btn-primary" href="/console">Open ops console <span aria-hidden="true">→</span></a>
+      <p>Sample data only — the demo on this page calls no API and changes no real order.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · Measured results -->
+<section class="block" id="results">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Measured results</p>
+      <h2>Measured on labelled messages, not vibes.</h2>
+      <p class="lead">Two models on the same 121 labelled messages. Nothing here updates live — sandbox counts would only confuse a first-time visitor.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Models in the run</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col">Right</th>
+            <th scope="col">Wrong</th>
+            <th scope="col">Cost of the run</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="model"><span class="mono">mistral-5-nano</span></td>
+            <td><span class="pass">99.2%</span></td>
+            <td>0.8%</td>
+            <td><strong>₹0.10</strong> (chosen)</td>
+          </tr>
+          <tr>
+            <td class="model"><span class="mono">gpt-oss-120b</span></td>
+            <td>97.5%</td>
+            <td>1.7%</td>
+            <td>₹0.95</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="results-line">
+      <span><strong>99.2%</strong> right on 121 labelled messages</span><span class="sep">·</span>
+      <span>live checks pass</span><span class="sep">·</span>
+      <span><strong>₹0.003</strong> per LLM call</span>
+    </p>
+    <p class="results-note">Scores are for mistral-5-nano. The labelled set also guided the rules. The model reads messages; fixed templates write the replies. AIML list price, ₹90 per USD.</p>
+  </div>
+</section>
+
+<!-- 7 · Safety and failures -->
+<section class="block" id="safety">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Safety and failures</p>
+      <h2>What happens when it goes wrong.</h2>
+      <p class="lead">Every failure path ends in the same place: the customer is not told something that isn&rsquo;t true, and ops can see why.</p>
+    </div>
+
+    <div class="safety-list">
+      <div class="safety-row">
+        <span class="prob">Lost TMS reply</span><span class="arr" aria-hidden="true">→</span>
+        <p class="act"><strong>Retried with the same idempotency key.</strong> The write stays pending until the TMS answers, so the shipment is rescheduled once.</p>
+      </div>
+      <div class="safety-row">
+        <span class="prob">Silent customer</span><span class="arr" aria-hidden="true">→</span>
+        <p class="act"><strong>One reminder</strong>, then the chat goes to ops as <em>needs attention</em>.</p>
+      </div>
+      <div class="safety-row">
+        <span class="prob">Unclear message</span><span class="arr" aria-hidden="true">→</span>
+        <p class="act">The agent asks <strong>one short clarification</strong> in the same language. It never guesses a date, time, or address.</p>
+      </div>
+      <div class="safety-row">
+        <span class="prob"><span class="tag-stop">STOP</span></span><span class="arr" aria-hidden="true">→</span>
+        <p class="act"><strong>Immediate opt-out.</strong> No further messages, no retry booked, no TMS write.</p>
+      </div>
+      <div class="safety-row">
+        <span class="prob">Masking</span><span class="arr" aria-hidden="true">→</span>
+        <p class="act">Addresses and phones are read by rules. <strong>Digits and emails are masked before the LLM</strong>, and the console masks phone numbers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Brief coverage -->
+<section class="block" id="coverage">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Brief coverage</p>
+      <h2>Where the brief stands.</h2>
+      <p class="lead">Shown as-is, including what is only partial and what is next — not hidden behind a score.</p>
+    </div>
+
+    <div class="chips">
+      <span class="chip done"><span class="mark">✓</span> M1 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> M2 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> M3 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> M4 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> M5 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> M6 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> G1 · Done</span>
+      <span class="chip done"><span class="mark">✓</span> G2 · Configurable</span>
+      <span class="chip bonus"><span class="mark">★</span> Bonus</span>
+    </div>
+
+    <p class="coverage-line"><strong>Mandatory scope (M1–M6) is done.</strong> G1 and G2 are done too — G2 ships configurable, so each brand can tune it. Bonus done: pincode serviceability and Hindi and Tamil script replies.</p>
+  </div>
+</section>
+
+<!-- 9 · Limits and next steps -->
+<section class="block" id="limits">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Limits and next steps</p>
+      <h2>What&rsquo;s configurable, and what&rsquo;s next.</h2>
+    </div>
+
+    <div class="limit-list">
+      <div class="limit-item">
+        <span class="dash" aria-hidden="true">—</span>
+        <h3>Brand config</h3>
+        <p>Sender name, tone, and language are configurable per brand — each brand can run the agent in its own voice and language set, not a single shared setup.</p>
+      </div>
+      <div class="limit-item">
+        <span class="dash" aria-hidden="true">—</span>
+        <h3>Voice call</h3>
+        <p>The same confirm flow by phone call, for customers who never reply to a chat.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Footer -->
+<footer>
+  <div class="footer-in">
+    <a href="/console">Console</a><span class="sep">·</span>
+    <a href="https://github.com/yash-8923/fde/blob/main/docs/discovery.md">Discovery note</a><span class="sep">·</span>
+    <a href="https://github.com/yash-8923/fde">GitHub</a><span class="sep">·</span>
+    <a href="/health"><span class="health-dot" aria-hidden="true"></span>Health</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* ===== Demo chat (Section 2) — scripted, calls no API ===== */
+  var L = {
+    en: {
+      agentLabel:"Agent", youLabel:"You", intro:"Today",
+      agent1:"Hi, this is about your COD delivery. It failed today — sorry about that. Can we try again tomorrow?",
+      agent2:"Thanks. Just to confirm — should we schedule the retry for tomorrow?",
+      yes:"Yes", no:"No", stop:"STOP", restart:"Restart demo",
+      youYes:"Yes", youNo:"No",
+      agentRescued:"Confirmed. We've scheduled your retry for tomorrow and updated the TMS. Please keep the payment ready. Thank you!",
+      agentNo:"No problem. Should we try again tomorrow instead? Tap “Tomorrow” if that works.",
+      agentOptout:"Understood. You're opted out and we won't message again. Sorry for the trouble.",
+      rescued:"✓ Rescued", optedOut:"Opted out",
+      statusWaiting:"Waiting for reply", statusConfirm:"Awaiting confirmation", statusDone:"Rescued", statusOut:"Opted out",
+      times:{morning:"morning", afternoon:"afternoon", evening:"evening"},
+      dayWords:{today:"Today", tomorrow:"Tomorrow", dayAfter:"Day after tomorrow"},
+      noteRead:"Agent has read the failed delivery. Waiting for the customer to reply.",
+      noteConfirm:"Customer replied “tomorrow”. Agent is asking for confirmation before any TMS write.",
+      noteYes:"Customer confirmed YES. Agent would now write the retry to the TMS.",
+      noteNo:"Customer said no. Nothing is written — agent asks again.",
+      noteStop:"Customer sent STOP. No retry is scheduled and no TMS write happens.",
+      pick:"Tap a reply to continue the demo."
+    },
+    hinglish: {
+      agentLabel:"Agent", youLabel:"You", intro:"Aaj",
+      agent1:"Hi, aapki COD delivery aaj fail ho gayi — sorry iske liye. Kya hum kal dobara try kar sakte hain?",
+      agent2:"Thank you. Bas confirm karna hai — kya retry kal ke liye schedule kar dein?",
+      yes:"Haan, Yes", no:"Nahi, No", stop:"STOP", restart:"Restart demo",
+      youYes:"Haan, Yes", youNo:"Nahi, No",
+      agentRescued:"Confirm ho gaya. Retry kal ke liye schedule hai aur TMS update kar diya hai. Please payment ready rakhen. Dhanyavaad!",
+      agentNo:"Koi baat nahi. Kya kal dobara try kar dein? Agar theek hai to “Kal” tap karein.",
+      agentOptout:"Samajh gaya. Aap opt-out ho gaye hain, hum dobara message nahi bhejenge. Sorry for the trouble.",
+      rescued:"✓ Rescued", optedOut:"Opted out",
+      statusWaiting:"Reply ka wait hai", statusConfirm:"Confirmation ka wait hai", statusDone:"Rescued", statusOut:"Opted out",
+      times:{morning:"subah", afternoon:"dopahar", evening:"shaam"},
+      dayWords:{today:"Aaj", tomorrow:"Kal", dayAfter:"Parso"},
+      noteRead:"Agent ne failed delivery padh li hai. Customer ke reply ka wait hai.",
+      noteConfirm:"Customer ne “kal” bola. Confirmation ke bina koi TMS write nahi hoga.",
+      noteYes:"Customer ne YES bola. Agent ab retry TMS mein likhega.",
+      noteNo:"Customer ne mana kiya. Kuch write nahi hua — agent dobara pooch raha hai.",
+      noteStop:"Customer ne STOP bheja. Koi retry schedule nahi, koi TMS write nahi.",
+      pick:"Demo continue karne ke liye reply tap karein."
+    },
+    hi: {
+      agentLabel:"Agent", youLabel:"You", intro:"आज",
+      agent1:"नमस्ते, आपकी COD डिलीवरी आज फेल हो गई — इसके लिए माफ़ कीजिए। क्या हम कल फिर कोशिश कर सकते हैं?",
+
+      agent2:"धन्यवाद। बस यह पुष्टि करनी है — क्या हम कल के लिए दोबारा डिलीवरी तय कर दें?",
+      yes:"हाँ", no:"नहीं", stop:"STOP", restart:"Restart demo",
+      youYes:"हाँ", youNo:"नहीं",
+      agentRescued:"पुष्टि हो गई। आपकी दोबारा डिलीवरी कल के लिए तय है और TMS अपडेट कर दिया गया है। कृपया भुगतान तैयार रखें। धन्यवाद!",
+      agentNo:"कोई बात नहीं। क्या हम कल फिर कोशिश करें? अगर ठीक लगे तो “कल” पर टैप करें।",
+      agentOptout:"समझ गया। आप बाहर हो गए हैं, हम फिर से संदेश नहीं भेजेंगे। परेशानी के लिए माफ़ कीजिए।",
+      rescued:"✓ Rescued", optedOut:"Opted out",
+      statusWaiting:"जवाब का इंतज़ार है", statusConfirm:"पुष्टि का इंतज़ार है", statusDone:"Rescued", statusOut:"Opted out",
+      times:{morning:"सुबह", afternoon:"दोपहर", evening:"शाम"},
+      dayWords:{today:"आज", tomorrow:"कल", dayAfter:"परसों"},
+      noteRead:"Agent ने फेल डिलीवरी पढ़ ली है। ग्राहक के जवाब का इंतज़ार है।",
+      noteConfirm:"ग्राहक ने “कल” कहा। पुष्टि से पहले कोई TMS write नहीं होगा।",
+      noteYes:"ग्राहक ने हाँ कहा। Agent अब TMS में retry लिखेगा।",
+      noteNo:"ग्राहक ने मना किया। कुछ नहीं लिखा गया — agent फिर से पूछ रहा है।",
+      noteStop:"ग्राहक ने STOP भेजा। कोई retry तय नहीं, कोई TMS write नहीं।",
+      pick:"डेमो जारी रखने के लिए जवाब पर टैप करें।"
+    },
+    ta: {
+      agentLabel:"Agent", youLabel:"You", intro:"இன்று",
+      agent1:"வணக்கம், உங்கள் COD டெலிவரி இன்று தோல்வியடைந்தது — மன்னிக்கவும். நாளை மீண்டும் முயற்சிக்கலாமா?",
+
+      agent2:"நன்றி. உறுதிப்படுத்த மட்டும் — நாளைக்கு மீண்டும் டெலிவரி செய்யலாமா?",
+      yes:"ஆம்", no:"இல்லை", stop:"STOP", restart:"Restart demo",
+      youYes:"ஆம்", youNo:"இல்லை",
+      agentRescued:"உறுதி செய்யப்பட்டது. நாளை மீண்டும் டெலிவரி திட்டமிடப்பட்டது மற்றும் TMS புதுப்பிக்கப்பட்டது. தயவுசெய்து பணத்தை தயாராக வைத்திருங்கள். நன்றி!",
+      agentNo:"பரவாயில்லை. நாளை மீண்டும் முயற்சிக்கலாமா? சரி என்றால் “நாளை” என்பதைத் தட்டவும்.",
+      agentOptout:"புரிந்தது. நீங்கள் வெளியேறிவிட்டீர்கள், நாங்கள் மீண்டும் செய்தி அனுப்ப மாட்டோம். சிரமத்திற்கு மன்னிக்கவும்.",
+      rescued:"✓ Rescued", optedOut:"Opted out",
+      statusWaiting:"பதிலுக்காக காத்திருக்கிறது", statusConfirm:"உறுதிக்காக காத்திருக்கிறது", statusDone:"Rescued", statusOut:"Opted out",
+      times:{morning:"காலை", afternoon:"மதியம்", evening:"மாலை"},
+      dayWords:{today:"இன்று", tomorrow:"நாளை", dayAfter:"நாளைக்கு அடுத்த நாள்"},
+      noteRead:"தோல்வியடைந்த டெலிவரியை agent படித்துவிட்டது. வாடிக்கையாளரின் பதிலுக்காக காத்திருக்கிறது.",
+      noteConfirm:"வாடிக்கையாளர் “நாளை” என்றார். உறுதிப்படுத்தும் முன் TMS write இல்லை.",
+      noteYes:"வாடிக்கையாளர் ஆம் என்றார். Agent இப்போது TMS-இல் retry-ஐ எழுதும்.",
+      noteNo:"வாடிக்கையாளர் இல்லை என்றார். எதுவும் எழுதப்படவில்லை — agent மீண்டும் கேட்கிறது.",
+      noteStop:"வாடிக்கையாளர் STOP அனுப்பினார். Retry இல்லை, TMS write இல்லை.",
+      pick:"டெமோவைத் தொடர பதிலைத் தட்டவும்."
+    }
+  };
+
+  /* Demo words copied from app/lang.py, so the demo matches the real agent (sample name and order). */
+  function fill(tpl, dstr, tstr){ return tpl.split("{date}").join(dstr).split("{time}").join(tstr); }
+  /* Valid delivery days: today onward, no Sundays. Slots and their labels come from these. */
+  function validDays(n){
+    var res = [];
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var d = new Date(today);
+    while(res.length < n){
+      if(d.getDay() !== 0){
+        var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 86400000);
+        res.push({date: d.toLocaleDateString("en-GB", {day:"numeric", month:"short"}), diff: diff});
+      }
+      d.setDate(d.getDate() + 1);
+    }
+    return res;
+  }
+  function buildSlots(){
+    var t = L[lang];
+    var days = validDays(3);
+    function dayLabel(d){
+      if(d.diff === 0) return t.dayWords.today;
+      if(d.diff === 1) return t.dayWords.tomorrow;
+      if(d.diff === 2) return t.dayWords.dayAfter;
+      return d.date;
+    }
+    return [
+      {day:0, time:"evening"},
+      {day:1, time:"morning"},
+      {day:1, time:"evening", primary:true},
+      {day:2, time:"evening"}
+    ].map(function(r){
+      var d = days[r.day];
+      return {date:d.date, time:r.time, primary:!!r.primary, label: dayLabel(d) + " " + t.times[r.time]};
+    });
+  }
+  var REAL = {
+    en: {
+      agent1:"Hi Asha, this is Dellivery. We tried to deliver your Sample Store order (T-shirt) but could not reach you. When should we deliver? Send a day (today to 3 days ahead, no Sundays) and a time: morning, afternoon or evening.",
+      agent2:"Please confirm: we will deliver on {date} in the {time}. Reply YES to confirm or NO to change.",
+      agentRescued:"Done. We will deliver on {date} in the {time}.",
+      agentNo:"When should we deliver? Send a day (today to 3 days ahead, no Sundays) and a time: morning, afternoon or evening.",
+      agentOptout:"You have been unsubscribed. We will not message you again."},
+    hinglish: {
+      agent1:"Hi Asha, Dellivery se baat kar rahe hain. Hum aapka Sample Store ka order (T-shirt) dene aaye the, par aap se contact nahi ho paya. Hum kab deliver karein? Din batayein (aaj se 3 din tak, Sunday nahi) aur time: morning, afternoon ya evening.",
+      agent2:"Please confirm karein: hum {date} ko {time} me deliver karenge. Confirm ke liye YES, badalne ke liye NO likhein.",
+      agentRescued:"Ho gaya. Hum {date} ko {time} me deliver karenge.",
+      agentNo:"Hum kab deliver karein? Din batayein (aaj se 3 din tak, Sunday nahi) aur time: morning, afternoon ya evening.",
+      agentOptout:"Aapko unsubscribe kar diya gaya hai. Ab hum aapko message nahi bhejenge."},
+    hi: {
+      agent1:"नमस्ते Asha, यह Dellivery है। हम आपका Sample Store का ऑर्डर (T-shirt) देने आए थे, पर आपसे संपर्क नहीं हो सका। हम कब डिलीवर करें? दिन (आज से 3 दिन तक, रविवार को नहीं) और समय बताइए: सुबह, दोपहर या शाम।",
+      agent2:"कृपया पुष्टि कीजिए: हम {date} को {time} में डिलीवर करेंगे। पुष्टि के लिए YES, बदलने के लिए NO लिखिए।",
+      agentRescued:"हो गया। हम {date} को {time} में डिलीवर करेंगे।",
+      agentNo:"हम कब डिलीवर करें? दिन (आज से 3 दिन तक, रविवार को नहीं) और समय बताइए: सुबह, दोपहर या शाम।",
+      agentOptout:"आपको सूची से हटा दिया गया है। अब हम आपको संदेश नहीं भेजेंगे।"},
+    ta: {
+      agent1:"வணக்கம் Asha, இது Dellivery. உங்கள் Sample Store ஆர்டரை (T-shirt) டெலிவரி செய்ய வந்தோம், ஆனால் உங்களை தொடர்பு கொள்ள முடியவில்லை. எப்போது டெலிவரி செய்யலாம்? நாள் (இன்று முதல் 3 நாட்கள் வரை, ஞாயிறு தவிர) மற்றும் நேரம்: காலை, மதியம் அல்லது மாலை என்று சொல்லுங்கள்.",
+      agent2:"உறுதி செய்யுங்கள்: {date} அன்று {time} டெலிவரி செய்வோம். உறுதிப்படுத்த YES, மாற்ற NO என பதிலளிக்கவும்.",
+      agentRescued:"சரி. {date} அன்று {time} டெலிவரி செய்வோம்.",
+      agentNo:"எப்போது டெலிவரி செய்யலாம்? நாள் (இன்று முதல் 3 நாட்கள் வரை, ஞாயிறு தவிர) மற்றும் நேரம்: காலை, மதியம் அல்லது மாலை என்று சொல்லுங்கள்.",
+      agentOptout:"நீங்கள் குழுவிலகிவிட்டீர்கள். இனி உங்களுக்கு செய்தி அனுப்ப மாட்டோம்."}
+  };
+  Object.keys(REAL).forEach(function(k){ Object.assign(L[k], REAL[k]); });
+
+  var lang = "en";
+  var state = "await_tomorrow";
+  var chosen = null;
+  var chat = document.getElementById("chat");
+  var replies = document.getElementById("replies");
+  var statusEl = document.getElementById("status");
+  var statusText = document.getElementById("statusText");
+  var stepNote = document.getElementById("stepNote");
+  var steps = [document.getElementById("step1"), document.getElementById("step2"), document.getElementById("step3")];
+
+  function nowTime(){
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    return h + ":" + (m < 10 ? "0" + m : m) + " " + ap;
+  }
+  function scrollChat(){ chat.scrollTop = chat.scrollHeight; }
+  function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+  function addMsg(who, text){
+    var t = L[lang];
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + who;
+    wrap.innerHTML = '<span class="who">' + esc(who === "you" ? t.youLabel : t.agentLabel) + '</span>' +
+      '<div class="bubble">' + esc(text) + '<span class="time">' + nowTime() + '</span></div>';
+    chat.appendChild(wrap); scrollChat();
+  }
+  function addBanner(kind, text){
+    var b = document.createElement("div");
+    b.className = "banner " + kind; b.textContent = text;
+    chat.appendChild(b); scrollChat();
+  }
+  function agentSay(text, done){
+    var t = L[lang];
+    var wrap = document.createElement("div");
+    wrap.className = "msg agent";
+    wrap.innerHTML = '<span class="who">' + esc(t.agentLabel) + '</span><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';
+    chat.appendChild(wrap); scrollChat();
+    setTimeout(function(){
+      wrap.querySelector(".bubble").innerHTML = esc(text) + '<span class="time">' + nowTime() + '</span>';
+      scrollChat(); if(done) done();
+    }, 650);
+  }
+  function setSteps(activeIdx, mode, note){
+    steps.forEach(function(el, i){
+      el.classList.remove("active","done","skipped");
+      el.querySelector(".n").textContent = String(i+1);
+      if(mode === "done"){ el.classList.add("done"); el.querySelector(".n").textContent = "✓"; }
+      else if(mode === "optout" && i === 2){ el.classList.add("skipped"); }
+      else if(i === activeIdx) el.classList.add("active");
+      else if(i < activeIdx){ el.classList.add("done"); el.querySelector(".n").textContent = "✓"; }
+    });
+    if(note) stepNote.textContent = note;
+  }
+  function setStatus(kind, text){ statusEl.className = "status " + kind; statusText.textContent = text; }
+  function btn(label, cls, fn){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "reply-btn " + (cls || ""); b.textContent = label;
+    b.addEventListener("click", function(){ fn(); });
+    return b;
+  }
+  function renderReplies(){
+    var t = L[lang];
+    replies.innerHTML = "";
+    if(state === "await_tomorrow"){
+      buildSlots().forEach(function(s){
+        replies.appendChild(btn(s.label, s.primary ? "" : "secondary", function(){ onSlot(s); }));
+      });
+      replies.appendChild(btn(t.stop, "stop", onStop));
+      var h = document.createElement("span"); h.className = "replies-hint"; h.textContent = t.pick; replies.appendChild(h);
+    } else if(state === "await_confirm"){
+      replies.appendChild(btn(t.yes, "yes", onYes));
+      replies.appendChild(btn(t.no, "secondary", onNo));
+      replies.appendChild(btn(t.stop, "stop", onStop));
+    } else {
+      replies.appendChild(btn("↻  " + t.restart, "", resetDemo));
+    }
+  }
+  function lockReplies(){
+    replies.querySelectorAll("button").forEach(function(b){ b.disabled = true; });
+  }
+
+  function onSlot(s){
+    var t = L[lang]; lockReplies();
+    var dstr = s.date, tstr = t.times[s.time];
+    chosen = {date:dstr, time:tstr};
+    addMsg("you", s.label);
+    state = "await_confirm";
+    setSteps(1, "active", t.noteConfirm);
+    setStatus("waiting", t.statusConfirm);
+    agentSay(fill(t.agent2, dstr, tstr), renderReplies);
+  }
+  function onYes(){
+    var t = L[lang]; lockReplies();
+    addMsg("you", t.youYes);
+    agentSay(fill(t.agentRescued, chosen.date, chosen.time), function(){
+      state = "done";
+      addBanner("rescued", t.rescued);
+      setSteps(2, "done", t.noteYes);
+      setStatus("rescued", t.statusDone);
+      renderReplies();
+    });
+  }
+  function onNo(){
+    var t = L[lang]; lockReplies();
+    addMsg("you", t.youNo);
+    state = "await_tomorrow";
+    setSteps(0, "active", t.noteNo);
+    setStatus("waiting", t.statusWaiting);
+    agentSay(t.agentNo, renderReplies);
+  }
+  function onStop(){
+    var t = L[lang]; lockReplies();
+    addMsg("you", t.stop);
+    agentSay(t.agentOptout, function(){
+      state = "done";
+      addBanner("optout", t.optedOut);
+      setSteps(1, "optout", t.noteStop);
+      setStatus("optout", t.statusOut);
+      renderReplies();
+    });
+  }
+  function resetDemo(){
+    var t = L[lang];
+    chat.innerHTML = "";
+    state = "await_tomorrow";
+    chosen = null;
+    var intro = document.createElement("div");
+    intro.className = "chat-intro"; intro.textContent = t.intro;
+    chat.appendChild(intro);
+    setSteps(0, "active", t.noteRead);
+    setStatus("waiting", t.statusWaiting);
+    replies.innerHTML = "";
+    agentSay(t.agent1, renderReplies);
+  }
+
+  document.querySelectorAll(".lang-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".lang-btn").forEach(function(x){ x.classList.remove("active"); x.setAttribute("aria-selected","false"); });
+      b.classList.add("active"); b.setAttribute("aria-selected","true");
+      lang = b.getAttribute("data-lang");
+      resetDemo();
+    });
+  });
+  document.getElementById("restartTop").addEventListener("click", resetDemo);
+  resetDemo();
+
+  /* ===== How it works — clickable steps (Section 4) ===== */
+  var FLOW = {
+    ndr: {
+      title:"1 · NDR — the failure comes in",
+      body:"The TMS flags a failed first COD attempt. Before anything is sent, the agent picks up the order, the customer’s language, and a sensible retry window.",
+      out:"failed order queued for one retry chat"
+    },
+    chat: {
+      title:"2 · Chat — one clear ask",
+      body:"The customer gets a WhatsApp-style message that states the failure reason and asks for a fix. A silent customer gets one reminder.",
+      out:"customer replies — or stays silent / sends STOP (handled in Safety)"
+    },
+    confirm: {
+      title:"3 · Confirm — nothing is assumed",
+      body:"“Tomorrow” on its own is not a booking. The agent asks for a plain YES / NO. An unclear reply gets one short clarification, and a NO simply asks again — no TMS write either way.",
+      out:"explicit YES — or no write at all"
+    },
+    tms: {
+      title:"4 · TMS write — only after YES",
+      body:"Only on confirmation does the agent write the retry slot to the TMS, and only then is the customer told it is confirmed. If the TMS reply is lost, the order is not marked rescued — see Safety below.",
+      out:"retry booked in the TMS, customer confirmed"
+    },
+    console: {
+      title:"5 · Console — ops can see, and take over",
+      body:"Ops sees the transcript, the timeline, the TMS writes and the outcome. Phone numbers are masked. From the console, a person can take over the same chat.",
+      out:"one page per order: transcript, status, next action"
+    }
+  };
+  var flowTitle = document.getElementById("flowTitle");
+  var flowBody = document.getElementById("flowBody");
+  var flowDetail = document.getElementById("flowDetail");
+  document.querySelectorAll(".flow-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".flow-btn").forEach(function(x){
+        x.classList.remove("active"); x.setAttribute("aria-pressed","false");
+      });
+      b.classList.add("active"); b.setAttribute("aria-pressed","true");
+      var d = FLOW[b.getAttribute("data-flow")];
+      if(!d) return;
+      flowTitle.textContent = d.title;
+      flowBody.textContent = d.body;
+      flowDetail.querySelector(".flow-out").innerHTML = "<span>Output:</span> " + d.out;
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  /* ===== Polish layer: scroll reveal + header shadow (no libraries) ===== */
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Scroll reveal: mark targets, stagger quick (70ms steps, capped), reveal once.
+  var targets = document.querySelectorAll(
+    ".hero-grid .left > *, .hero-grid .demo, .section-head, .big-nums, .problem-line, " +
+    ".flow, .flow-detail, .task, .table-wrap, .results-line, .results-note, " +
+    ".safety-row, .chips, .coverage-line, .limit-item"
+  );
+  Array.prototype.forEach.call(targets, function(el){
+    el.classList.add("reveal");
+    var sibs = Array.prototype.indexOf.call(el.parentElement.children, el);
+    el.style.transitionDelay = reduceMotion ? "0ms" : Math.min((sibs || 0) * 70, 280) + "ms";
+  });
+
+  function revealIn(el){
+    el.classList.add("in");
+    // Clear the stagger delay after entrances so later hovers stay snappy.
+    setTimeout(function(){ el.style.transitionDelay = "0ms"; }, reduceMotion ? 0 : 800);
+  }
+
+  if(reduceMotion || !("IntersectionObserver" in window)){
+    Array.prototype.forEach.call(targets, revealIn);
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ revealIn(e.target); io.unobserve(e.target); }
+      });
+    }, { threshold: .12, rootMargin: "0px 0px -6% 0px" });
+    Array.prototype.forEach.call(targets, function(el){ io.observe(el); });
+  }
+
+  // Sticky header gains a soft shadow once the page scrolls.
+  var header = document.querySelector("header");
+  function onScroll(){ header.classList.toggle("scrolled", window.scrollY > 6); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  // Step-detail pop when a How-it-works step is clicked.
+  var detail = document.getElementById("flowDetail");
+  document.querySelectorAll(".flow-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      detail.classList.remove("detail-pop");
+      void detail.offsetWidth; // restart the animation
+      detail.classList.add("detail-pop");
+    });
+  });
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a709b46428e3e3c7',t:'MTc5ODM4ODk3Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a709b46428e3e3c7',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

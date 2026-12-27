@@ -38,6 +38,11 @@ app.include_router(console)
 STATIC = Path(__file__).parent / "static"
 
 
+@app.get("/")
+def home_page():
+    return FileResponse(STATIC / "home.html")   # public landing page; its demo calls no API
+
+
 @app.get("/console")
 @app.get("/chat/{conversation_id}")
 def ui_page():
